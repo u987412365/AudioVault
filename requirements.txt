@@ -1,0 +1,5 @@
+PySide6-Essentials==6.9.3
+soundfile==0.13.1
+sounddevice==0.5.3
+numpy==2.2.6
+av==16.1.0

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundVault · 파일 선택 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1216;color:#edf4f7;font:15px "Malgun Gothic",sans-serif}
+header,section,aside{padding:22px}
+header{border-bottom:1px solid #36434c;font-size:22px;font-weight:bold}
+small{color:#97acb7;font-size:14px;margin-left:16px}
+main{display:flex}
+section{min-width:0;flex:1;overflow:auto}
+aside{width:320px;flex:none;border-left:1px solid #36434c;background:#10181e;min-height:80vh}
+h2{font-size:20px;margin:0 0 22px}
+table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:13px 10px;border-bottom:1px solid #2a3841}
+th,dt{color:#a8bac4}
+tbody tr,button{cursor:pointer}
+tbody tr:hover{background:#192c32}
+tr.selected{background:#08483f;box-shadow:inset 3px 0 #47ffcf}
+button{background:none;border:0;color:inherit;font:inherit}
+#closePanel{float:right;font-size:22px}
+strong,h3{color:#48f5cd}
+dl{display:grid;grid-template-columns:auto 1fr;gap:18px}
+dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:800px){aside{position:fixed;right:0;top:0;bottom:0;overflow:auto;max-width:90vw}}
+</style>
+<header><strong>∿</strong> SoundVault <small>파일 선택 시안</small></header>
+<main>
+<section><h2>전체 사운드</h2>
+<table><thead><tr></tr></thead><tbody></tbody></table>
+</section>
+<aside hidden aria-live="polite">
+<button id="closePanel" aria-label="닫기">×</button>
+<h2>상세 정보</h2><h3></h3><dl></dl>
+</aside>
+</main>
+<script>
+const labels = ['파일명','분류','형식','재생 시간','크기','수정일시','경로','샘플레이트','비트 깊이','채널','태그']
+const files = [
+  ['전투','BGM','02:48:000',46.2,'07 10:21','BGM','전투, 보스'],
+  ['숲속_빗소리','SFX','01:00:000',16.5,'08 14:30','자연','숲, 비, 반복'],
+  ['메뉴','SFX','00:00:642',0.9,'06 09:14','UI','메뉴, 열기'],
+  ['발걸음','SFX','00:00:876',1.3,'06 11:05','효과','이동, 발걸음'],
+  ['마법','SFX','00:01:936',2.9,'05 17:22','효과','마법, 시전'],
+  ['마을_BGM','BGM','03:12:000',52.8,'04 16:08','BGM','마을, 반복'],
+  ['클릭','SFX','00:00:120',0.2,'04 12:37','UI','버튼, 클릭'],
+  ['바람','SFX','00:03:408',5.8,'03 15:49','자연','바람'],
+  ['문_열기','SFX','00:00:428',0.7,'03 11:20','효과','문, 열기']
+]
+const panel = document.querySelector('aside')
+const details = panel.querySelector('dl')
+let selected
+function add(parent, tag, value) {
+  const item = document.createElement(tag)
+  item.textContent = value
+  parent.append(item)
+  return item
+}
+for (const label of labels.slice(0,7)) add(document.querySelector('thead tr'),'th',label)
+for (const [name,type,time,size,date,folder,tags] of files) {
+  const values = [name+'.wav',type,'WAV',time,size+' MB','2026-05-'+date,'D:\\오디오\\'+folder,'48 kHz','24 bit','스테레오',tags]
+  const row = document.querySelector('tbody').insertRow()
+  const button = add(row.insertCell(),'button',values[0])
+  for (const value of values.slice(1,7)) row.insertCell().textContent = value
+  row.onclick = () => {
+    selected?.closest('tr').classList.remove('selected')
+    selected = button
+    row.classList.add('selected')
+    panel.hidden = false
+    panel.querySelector('h3').textContent = values[0]
+    details.replaceChildren()
+    for (let i=1; i<labels.length; i++) {
+      add(details,'dt',labels[i])
+      add(details,'dd',values[i])
+    }
+  }
+}
+function closeDetails() {
+  panel.hidden = true
+  selected?.focus()
+}
+document.querySelector('#closePanel').onclick = closeDetails
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !panel.hidden) closeDetails()
+})
+</script>
+</html>
