@@ -2,7 +2,7 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 v1.1.0 릴리스. 새 업데이트 동작은 v1.1.0에서 다음 버전으로 전환할 때부터 적용된다.
+- **단계** — Windows용 v1.1.0 배포 완료. 새 업데이트 동작은 v1.1.0에서 다음 버전으로 전환할 때부터 적용된다.
 - **최근 완료** — 필수 업데이트, 재실행 전 검증, 사이드바 폭 저장·아이콘 통일, 상단 버전 표시.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
 - **유지할 기준** — 원본 보호, 접근 불가 시 기록 보존, DB·설정 호환, 다크 테마와 기존 조작, 공식 공개 배포 경로를 유지한다.
@@ -10,7 +10,7 @@
 
 ## 기준 정보와 기술 스택
 
-2026-12-18 UTC 갱신. 작업 기준은 main `d47eef5`, 버전 기준은 updater.py의 VERSION이다.
+2026-12-18 UTC 갱신. 배포 기준은 v1.1.0 `46a350d`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -51,7 +51,7 @@
 | 컬렉션·내보내기 | 완료 | 계층·중복 복제·다중 연결·명시적 복사 | projects.py, collection_ui.py | test_project_storage, test_project_entry_points | 원본 이동 없음 |
 | 외부 드래그 | 구현 완료 / 검증 필요 | 선택 파일을 다른 앱으로 전달 | widgets.py | 코드 확인 | 타 앱 연동 미실시 |
 | 성능 최적화 | 완료 | 변경 감지·일괄 처리·비동기 조회·블록 디코딩 | library.py, soundvault.py, audio.py | test_pages 및 합성 측정 | 실제 대규모 폴더 미측정 |
-| 자동화·빌드·배포 | 완료 | 테스트 후 단일 EXE 업로드 | .github/workflows/windows-release.yml | v1.0.1 성공 | 게시 이벤트 |
+| 자동화·빌드·배포 | 완료 | 테스트 후 단일 EXE 업로드 | .github/workflows/windows-release.yml | v1.1.0 성공 | 게시 이벤트 |
 | 업데이트 | 구현 완료 / 검증 필요 | 정식판 판정·필수 설치·검증·백업·교체 | about.py, updater.py | 모의 구버전 다운로드 및 Windows 교체 성공 | 실제 차기 버전 전환 미실시 |
 | 이동 파일 자동 재연결 | 미구현 | 새 경로는 신규 등록 | library.py | README와 코드 확인 | 정책 미정 |
 | 속도·구간 반복 등 | 보류 | 별도 요청 전 추가하지 않음 | AGENTS.md | 범위 확인 | 아래 참고 |
@@ -185,7 +185,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ## 최근 검증
 
-- **2026-12-18 · v1.1.0** — 업데이트 및 화면 관련 5건 통과. Qt offscreen 긴 한글 파일명, 13~18px, 상세 패널 양쪽 상태 확인. Windows 동기화 폴더의 간헐적 PKG 오류는 직접 재현하지 못했다.
+- **2026-12-18 · v1.1.0** — 업데이트 및 화면 관련 5건 통과. Qt offscreen 긴 한글 파일명, 13~18px, 상세 패널 양쪽 상태 확인. [Windows release](https://github.com/u987412365/SoundVault/actions/runs/50355471017) 테스트·빌드·교체·기동·업로드 성공. EXE 90,905,322바이트와 SHA-256 및 버전 판정 검증 완료. Windows 동기화 폴더의 간헐적 PKG 오류는 직접 재현하지 못했다.
 
 - **2026-12-18 · v1.0.1** — Qt offscreen에서 하위 폴더 DB 업그레이드·복원, 드롭과 선택 화살표, 정렬 유지, 삭제 처리, 컬렉션 진입점 5건 통과. [Windows release](https://github.com/u987412365/SoundVault/actions/runs/50348115537) 테스트·빌드·교체·기동·업로드 성공. EXE 90,904,061바이트와 SHA-256 일치, 두 버전의 업데이트 판정 확인. 실제 Windows 수동 조작은 미검증.
 
