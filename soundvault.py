@@ -770,6 +770,7 @@ class Window(W.QWidget):
         self.notice_timer.timeout.connect(self.update_status)
         self.status.setTextFormat(Qt.PlainText)
         self.status.setMinimumWidth(0)
+        self.update_footer_height()
         self.status.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Preferred)
         self.signals.progress.connect(self.status.setText)
         self.paging = W.QLabel()
@@ -1052,6 +1053,12 @@ class Window(W.QWidget):
         app.setFont(font)
         app.setStyleSheet(STYLE.replace("font-size:15px}", f"font-size:{size}px}}", 1))
 
+    def update_footer_height(self):
+        # Keep the preview in place when single-page results hide navigation.
+        self.status.setMinimumHeight(
+            max(self.prevpage.sizeHint().height(), self.nextpage.sizeHint().height())
+        )
+
     def set_density(self, compact):
         self.table.verticalHeader().setDefaultSectionSize(
             max(
@@ -1136,6 +1143,7 @@ class Window(W.QWidget):
             }.items():
                 self.settings.setValue(key, value)
             self.apply_font()
+            self.update_footer_height()
             device = output_devices().get(dialog.device.currentData())
             if device != self.player.device:
                 self.player.device = device

@@ -553,6 +553,37 @@ class Suite(unittest.TestCase):
         self.assertFalse(player.fill(out))
         np.testing.assert_array_equal(out[48000:], out[:2000])
 
+    def test_collection_footer_height(self):
+        app = W.QApplication.instance() or W.QApplication([])
+        lib.setup(self.database)
+        db = lib.connect(self.database)
+        key = projects.save(db, "빈 컬렉션", None, "#40f2cb")
+        sf.write(self.root / ("긴한글파일명" * 8 + ".wav"), self.data, 48000)
+        lib.scan(db, lib.register(db, self.root))
+        db.close()
+        with patch.object(lib, "PAGE", 1):
+            w = Window(self.database)
+            self.addCleanup(w.close)
+            w.resize(1366, 768)
+            w.show()
+
+            def geometry(count):
+                for _ in range(200):
+                    QTest.qWait(10)
+                    if w.result_count == count:
+                        break
+                self.assertEqual(w.result_count, count)
+                app.processEvents()
+                self.assertEqual(w.nextpage.isVisible(), count > 1)
+                return w.status.height(), w.main_split.height(), w.play.y()
+
+            full = geometry(2)
+            self.assertGreaterEqual(full[0], w.nextpage.height())
+            w.collections.setCurrentItem(w.collections.nodes[key])
+            self.assertEqual(geometry(0), full)
+            w.collections.setCurrentItem(w.collections.topLevelItem(0))
+            self.assertEqual(geometry(2), full)
+
     def test_pages(self):
         lib.setup(self.database)
         db = lib.connect(self.database)

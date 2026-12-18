@@ -14,7 +14,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 REPO = "u987412365/SoundVault"
 URL = "https://github.com/" + REPO
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -141,6 +141,35 @@ try {
             throw 'The previous launcher is still running.'
         }
     }
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $notice = [Windows.Forms.Form]::new()
+    $notice.Text = 'SoundVault Restart'
+    $notice.FormBorderStyle = 'None'
+    $notice.ControlBox = $false
+    $notice.StartPosition = 'CenterScreen'
+    $notice.TopMost = $true
+    $notice.BackColor = [Drawing.ColorTranslator]::FromHtml('#0e151a')
+    $notice.ForeColor = [Drawing.ColorTranslator]::FromHtml('#40f2cb')
+    $notice.Font = [Drawing.Font]::new('Malgun Gothic', 12)
+    $message = [Windows.Forms.Label]::new()
+    $message.Text = 'SoundVault를 다시 실행하는 중입니다…'
+    $message.Font = $notice.Font
+    $message.TextAlign = 'MiddleCenter'
+    $message.Dock = 'Fill'
+    $notice.ClientSize = [Drawing.Size]::new(($message.PreferredWidth + 72), ($message.PreferredHeight + 60))
+    $notice.Controls.Add($message)
+    $bar = [Windows.Forms.ProgressBar]::new()
+    $bar.Style = 'Marquee'
+    $bar.Dock = 'Bottom'
+    $bar.Height = 5
+    $notice.Controls.Add($bar)
+    $notice.add_FormClosing({ param($sender, $eventArgs)
+        if ($eventArgs.CloseReason -eq 'UserClosing') { $eventArgs.Cancel = $true }
+    })
+    $notice.Show()
+    $notice.Refresh()
     $sha = [Security.Cryptography.SHA256]::Create()
     $stream = [IO.File]::OpenRead($staged)
     try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
@@ -153,6 +182,7 @@ try {
             break
         } catch {
             if ($i -eq 59) { throw }
+            [Windows.Forms.Application]::DoEvents()
             [Threading.Thread]::Sleep(500)
         }
     }
@@ -172,13 +202,26 @@ try {
             break
         } catch {
             if ($i -eq 29) { throw }
+            [Windows.Forms.Application]::DoEvents()
             [Threading.Thread]::Sleep(500)
         } finally {
             if ($stream) { $stream.Dispose() }
             $sha.Dispose()
         }
     }
-    if ($app.WaitForExit(15000) -and $app.ExitCode -ne 0) {
+    # The onefile child owns the actual Qt window, not the launcher.
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $name = [IO.Path]::GetFileNameWithoutExtension($target)
+    while (!$app.WaitForExit(100) -and $timer.Elapsed.TotalSeconds -lt 90) {
+        [Windows.Forms.Application]::DoEvents()
+        $main = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object {
+            $_.MainWindowTitle -like 'SoundVault v*' -and $_.Path -eq $target
+        }
+        if ($main) { break }
+    }
+    $notice.Dispose()
+    $remaining = [Math]::Max(0, (15000 - [int]$timer.ElapsedMilliseconds))
+    if ($app.WaitForExit($remaining) -and $app.ExitCode -ne 0) {
         throw 'The new version exited with an error.'
     }
     $installed = $false
@@ -188,6 +231,7 @@ try {
     } catch { }
 } catch {
     $reason = $_.Exception.Message
+    if ($notice) { $notice.Dispose() }
     if ($installed -and [IO.File]::Exists($backup)) {
         [IO.File]::Replace($backup, $target, $staged)
     }
@@ -216,7 +260,7 @@ def launch_installer(target, staged, digest):
         if key.startswith("_PYI_"):
             del env[key]
     return subprocess.Popen(
-        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", INSTALL],
+        [str(powershell), "-NoProfile", "-STA", "-NonInteractive", "-Command", INSTALL],
         env=env,
         cwd=powershell.parent,
         stdin=subprocess.DEVNULL,

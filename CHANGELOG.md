@@ -16,6 +16,16 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
+## [1.1.3] - 2026-12-18
+
+### Added
+
+- 업데이트 후 새 메인 창이 열릴 때까지 닫을 수 없는 재실행 안내를 표시합니다. v1.1.3에서 다음 버전으로 업데이트할 때부터 적용됩니다.
+
+### Fixed
+
+- 페이지 버튼이 사라져도 하단 바가 버튼이 있을 때의 높이를 유지해 컬렉션 전환 시 미리듣기 영역이 움직이지 않습니다.
+
 ## [1.1.2] - 2026-12-18
 
 ### Changed
@@ -76,7 +86,8 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.1.2...main
+[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.1.3...main
+[1.1.3]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.3
 [1.1.2]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.2
 [1.1.1]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.1
 [1.1.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.0
