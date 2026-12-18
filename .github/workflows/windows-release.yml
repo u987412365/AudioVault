@@ -102,23 +102,26 @@ jobs:
           staged = Path(tempfile.mkdtemp(dir=target.parent)) / target.name
           shutil.copyfile("dist/SoundVault.exe", staged)
           digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+          # Inspect the borderless form directly, independent of shell title detection.
+          updater.INSTALL = updater.INSTALL.replace("$notice.Refresh()", """$notice.Refresh()
+          if (!$notice.Visible -or !$notice.IsHandleCreated) { throw 'Notice not visible' }
+          $notice.Close()
+          [Windows.Forms.Application]::DoEvents()
+          if (!$notice.Visible) { throw 'Notice closed early' }
+          [IO.File]::WriteAllText($target + '.shown', 'yes')
+          """).replace("    $remaining =", """    if (!$notice.IsDisposed) { throw 'Notice still visible' }
+          [IO.File]::WriteAllText($target + '.hidden', 'yes')
+              $remaining =""").replace(
+              "[void][Reflection.Assembly]::LoadWithPartialName('PresentationFramework')",
+              "[IO.File]::WriteAllText($target + '.error', $reason); exit 1",
+          )
           print(updater.launch_installer(target, staged, digest).pid)
           '@ | python -
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $installer = Get-Process -Id ([int]$installerId)
           $null = $installer.Handle
-          # Send a normal close request while the new onefile app is loading.
-          for ($i = 0; $i -lt 200; $i++) {
-            $installer.Refresh()
-            if ($installer.MainWindowTitle -eq 'SoundVault Restart') { break }
-            Start-Sleep -Milliseconds 50
-          }
-          if ($installer.MainWindowTitle -ne 'SoundVault Restart') { throw "Missing restart notice" }
-          $installer.CloseMainWindow() | Out-Null
-          Start-Sleep -Milliseconds 200
-          $installer.Refresh()
-          if ($installer.MainWindowTitle -ne 'SoundVault Restart') { throw "Restart notice closed early" }
           for ($i = 0; $i -lt 120; $i++) {
+            if (Test-Path "$exe.error") { throw (Get-Content "$exe.error" -Raw) }
             Start-Sleep -Milliseconds 500
             $window = Get-Process -Name SoundVault -ErrorAction SilentlyContinue | Where-Object {
               $_.Path -eq $exe -and $_.MainWindowTitle -eq "SoundVault $env:TAG"
@@ -129,12 +132,11 @@ jobs:
           if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist/SoundVault.exe).Hash) {
             throw "Updated EXE differs from build"
           }
-          for ($i = 0; $i -lt 50; $i++) {
-            $installer.Refresh()
-            if ($installer.MainWindowTitle -ne 'SoundVault Restart') { break }
+          if (!(Test-Path "$exe.shown")) { throw "Missing restart notice" }
+          for ($i = 0; $i -lt 50 -and !(Test-Path "$exe.hidden"); $i++) {
             Start-Sleep -Milliseconds 100
           }
-          if ($installer.MainWindowTitle -eq 'SoundVault Restart') { throw "Restart notice still visible" }
+          if (!(Test-Path "$exe.hidden")) { throw "Restart notice still visible" }
           $window.CloseMainWindow() | Out-Null
           if (!$window.WaitForExit(15000)) { throw "App did not close" }
           if (!$installer.WaitForExit(30000) -or $installer.ExitCode -ne 0) { throw "Installer failed" }
