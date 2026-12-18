@@ -84,6 +84,9 @@ def setup(path):
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS colors(scope TEXT, name TEXT, color TEXT, PRIMARY KEY(scope,name));
     CREATE TABLE IF NOT EXISTS roots(path TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS subfolders(
+      root TEXT NOT NULL, folder TEXT NOT NULL, PRIMARY KEY(root,folder)
+    );
     CREATE TABLE IF NOT EXISTS files(
       path TEXT PRIMARY KEY, root TEXT, folder TEXT, name TEXT COLLATE NOCASE, ext TEXT,
       size INTEGER, modified INTEGER, duration INTEGER, rate INTEGER, channels INTEGER,
@@ -145,6 +148,7 @@ def restore(db, source):
             raise ValueError("호환되는 SoundVault 백업이 아닙니다.")
         with db:
             for table, fields in [
+                ("subfolders", "root,folder"),
                 ("colors", "scope,name,color"),
                 ("rules", "folder,kind"),
             ]:
@@ -228,6 +232,7 @@ def register(db, folder):
 def unregister(db, root):
     with db:
         db.execute("DELETE FROM files WHERE root=?", (root,))
+        db.execute("DELETE FROM subfolders WHERE root=?", (root,))
         db.execute("DELETE FROM roots WHERE path=?", (root,))
         args = (root, os.path.join(root, ""))
         db.execute("DELETE FROM rules WHERE folder=? OR instr(folder,?)=1", args)
@@ -276,8 +281,7 @@ def discover(root, stop):
                 (".wav", ".flac", ".ogg", ".mp3", ".aiff", ".aif", ".mp4")
             )
         ]
-        if audio:
-            folders.append((directory, audio))
+        folders.append((directory, audio))
     return folders, errors
 
 
@@ -318,6 +322,8 @@ def scan(db, root, progress=lambda n: None, stop=lambda: False, *, inventory=Non
 
     rules = dict(db.execute("SELECT folder,kind FROM rules"))
     for directory, names in folders:
+        if not names:
+            continue
         here = Path(directory)
         default = next(
             (rules[str(p)] for p in (here, *here.parents) if str(p) in rules), None
@@ -402,7 +408,15 @@ def scan(db, root, progress=lambda n: None, stop=lambda: False, *, inventory=Non
     if stop():
         return
     with db:
-        if missing and not errors and os.path.isdir(root):
+        complete = not errors and os.path.isdir(root)
+        if complete:
+            db.execute("DELETE FROM subfolders WHERE root=?", (root,))
+        # Files already supply their own folders, including for pre-upgrade DBs.
+        db.executemany(
+            "INSERT OR IGNORE INTO subfolders(root,folder) VALUES(?,?)",
+            ((root, folder) for folder, names in folders if not names and folder != root),
+        )
+        if missing and complete:
             db.executemany(
                 "DELETE FROM files WHERE path=? AND root=? AND seen IS NOT ?", missing
             )

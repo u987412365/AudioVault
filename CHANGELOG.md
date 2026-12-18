@@ -16,6 +16,13 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+
+- 폴더를 추가하거나 다시 스캔하면 오디오가 없는 하위 폴더도 사이드바에 표시됩니다.
+- 폴더와 컬렉션을 선택해도 하위 항목을 펼치고 접는 화살표가 보입니다.
+
 ## [1.0.0] - 2026-12-16
 
 공식 저장소에서 확인되는 첫 정식 배포입니다. 이전 버전별 도입 시점이 불분명한 기능은 이 배포본의 제공 범위로 기록합니다.
@@ -38,5 +45,6 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.0.0...main
+[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.0.1...main
+[1.0.1]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.1
 [1.0.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.0

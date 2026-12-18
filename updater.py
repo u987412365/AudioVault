@@ -13,7 +13,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REPO = "u987412365/SoundVault"
 URL = "https://github.com/" + REPO
 API = f"https://api.github.com/repos/{REPO}/releases/latest"

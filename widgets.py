@@ -178,7 +178,27 @@ class AutoSwitch(W.QCheckBox):
         p.drawEllipse(x + (21 if self.isChecked() else 3), y + 3, 16, 16)
 
 
-class FolderTree(W.QTreeWidget):
+class SidebarTree(W.QTreeWidget):
+    def drawBranches(self, painter, rect, index):
+        # Qt's selected branch background can replace the native indicator.
+        if not self.selectionModel().isSelected(index):
+            super().drawBranches(painter, rect, index)
+            return
+        painter.fillRect(rect, G.QColor("#0a5149"))
+        if not self.model().hasChildren(index):
+            return
+        painter.save()
+        painter.setRenderHint(G.QPainter.Antialiasing)
+        painter.translate(rect.right() - self.indentation() // 2, rect.center().y())
+        if self.isExpanded(index):
+            painter.rotate(90)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(G.QColor("#ffffff"))
+        painter.drawPolygon(G.QPolygon([C.QPoint(-2, -4), C.QPoint(3, 0), C.QPoint(-2, 4)]))
+        painter.restore()
+
+
+class FolderTree(SidebarTree):
     def __init__(self, settings):
         super().__init__()
         self.setColumnCount(2)

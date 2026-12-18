@@ -2,15 +2,15 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 v1.0.0 배포 후 유지보수. 폴더 스캔 → 로컬 검색 → 파형 미리듣기 → 가상 컬렉션 정리와 내보내기가 구현돼 있다.
-- **최근 완료** — README에 예시 데이터로 캡처한 메인 화면과 사용 안내를 추가했다. 진행 중인 기능 변경이나 추가로 확정된 기능 요청은 없다.
+- **단계** — Windows용 v1.0.1 릴리스. 기존 라이브러리에서 빈 폴더를 표시하려면 다시 스캔한다.
+- **최근 완료** — 폴더 계층 누락과 폴더·컬렉션 선택 시 화살표가 사라지는 문제를 수정했다.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
 - **유지할 기준** — 원본 보호, 접근 불가 시 기록 보존, DB·설정 호환, 다크 테마와 기존 조작, 공식 공개 배포 경로를 유지한다.
 - **시작점** — [개발 지침](AGENTS.md)과 Git 상태를 확인한다. 데이터는 `library.py`와 `projects.py`, 화면은 `soundvault.py`, 회귀 검사는 `test_soundvault.py`부터 읽는다. 과거 배포 내용은 [변경 이력](CHANGELOG.md)을 참조한다.
 
 ## 기준 정보와 기술 스택
 
-2026-12-17 UTC 갱신. 작성 직전 공식 저장소 `u987412365/SoundVault`의 `main`은 `365c42c`이며 작업 트리는 깨끗했다. [v1.0.0](https://github.com/u987412365/SoundVault/releases/tag/v1.0.0)의 `35f4914`와 비교하면 개발 지침과 인수인계·변경 이력 문서가 추가됐다. 버전 기준은 `updater.py`의 VERSION이다. 이번 변경은 문서에 한정된다.
+2026-12-18 UTC 갱신. 작업 기준은 main `b8f04fa`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -73,6 +73,7 @@ Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 
 | 테이블 | 키와 역할 |
 |---|---|
 | roots | path 기본키. 등록한 루트 경로 |
+| subfolders | (root,folder) 기본키. 직접 포함한 오디오가 없는 하위 경로를 기록하고 접근 오류 시 보존한다. 이전 백업에도 대응한다. |
 | files | path 기본키, root로 등록 경로 참조(논리 관계), folder/name/ext, size/modified, duration/rate/channels/subtype, kind/tags/memo/fav/played, seen/problem. tags는 쉼표 구분 |
 | rules / colors | rules는 folder별 기본 kind, colors는 (scope,name)별 color |
 | collections | id 기본키, name/position/color, parent가 상위 id 참조. 최대 깊이 32 |
@@ -102,6 +103,7 @@ Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 
 
 | 날짜 | 목적과 이전 상태 | 조치·관련 파일 | 확인 결과와 잔여 작업 |
 |---|---|---|---|
+| 2026-12-18 | 하위 폴더 표시와 선택 화살표 | library.py, soundvault.py, widgets.py, collection_ui.py | 빈 폴더와 선택 상태 펼침 검사 통과 |
 | 2026-12-17 | 메인 화면과 사용법 소개 | README.md 재구성, docs/main-window.png 추가 | 합성 오디오와 가상 경로로 Qt 화면 캡처 및 육안 확인 |
 | 2026-12-17 | 새 대화용 진행 기록 부재 | PROGRESS.md, CHANGELOG.md 신설 및 AGENTS.md 관리 규칙 통합 | 소스 대조·테스트 25건 통과. 향후 변경마다 갱신 |
 | 2026-12-16 | 저장소 공통 작업 기준 필요 | 78d4758에서 AGENTS.md 추가 | 태그 대비 지침만 변경. 다음 작업부터 적용 |
@@ -115,7 +117,7 @@ P0은 원본 손상·데이터 유실 위험, P1은 실행 불가·주요 기능
 | 우선순위·상태 | 조건과 재현 | 원인·근거 | 권장 대응과 완료 조건 |
 |---|---|---|---|
 | **P0 예방 · 첫 권장 작업** | 임시 WAV에 태그·메모·즐겨찾기·컬렉션을 지정하고 백업한 뒤 이름 변경 → 재스캔 → 기존 기록 확인 | 경로가 키여서 삭제 확정 시 연결도 정리된다. README에 명시된 동작이며 자동 승계는 없다. library.py, projects.py | test_soundvault.py에서 경로 변경과 접근 불가를 구분해 검사한다. 백업 복원과 원래 경로 복귀 후 기록 유지, 원본 해시 불변을 확인한다. 실제 사용자 파일 금지 |
-| P1 검증 대기 | 다음 정식판이 게시되면 v1.0.0에서 확인 → 업데이트 → 재시작 | 후속 버전 부재로 실사용 전환 미검증. about.py, updater.py | 격리된 Windows 프로필에서 기존 DB·INI 및 백업, 새 버전 표시와 중복 안내 없음을 확인한다. 검사용 정식판을 임의 게시하지 않는다 |
+| P1 검증 대기 | 다음 정식판이 게시되면 v1.0.0에서 확인 → 업데이트 → 재시작 | 실사용 전환 미검증. about.py, updater.py | 격리된 Windows 프로필에서 기존 DB·INI 및 백업, 새 버전 표시와 중복 안내 없음을 확인한다. 검사용 정식판을 임의 게시하지 않는다 |
 | P2 측정 필요 | 대규모 DB에서 여러 단어 검색과 정렬 반복 | library.py의 문자열 식과 전체 건수 조회가 비용 후보이며 병목은 미확정 | 아래 합성 검사와 실제 규모의 익명 데이터로 지연·정확도를 비교한다. 결과가 같고 측정 자료가 남으면 완료 |
 | P3 검증 대기 | 긴 한글명으로 글자 크기와 상세 패널 상태 변경 | offscreen에서 실제 Windows 배율 차이를 확인할 수 없다. widgets.py, soundvault.py | Windows에서 13~18px로 검사하고 잘림·겹침 여부를 기록한다. 확인된 결함만 수정한다 |
 
@@ -181,6 +183,8 @@ with tempfile.TemporaryDirectory() as tmp:
 ```
 
 ## 최근 검증
+
+- **2026-12-18 · v1.0.1** — Qt offscreen에서 하위 폴더 DB 업그레이드·복원, 드롭과 선택 화살표, 정렬 유지, 삭제 처리, 컬렉션 진입점 5건 통과. Windows 빌드와 교체 검사는 Windows release에서 진행한다.
 
 - **2026-12-17 · main 365c42c 기준** — Linux Qt offscreen에서 예시 라이브러리와 파형을 확인했다. 문서 변경으로 Windows 빌드와 단위 테스트는 재실행하지 않았다.
 

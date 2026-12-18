@@ -5,12 +5,12 @@ from PySide6 import QtGui as G
 from PySide6 import QtWidgets as W
 
 import projects
-from widgets import ComboBox, icon, palette_color
+from widgets import ComboBox, SidebarTree, icon, palette_color
 
 Qt = C.Qt
 
 
-class CollectionTree(W.QTreeWidget):
+class CollectionTree(SidebarTree):
     def __init__(self, owner):
         super().__init__()
         self.owner = owner

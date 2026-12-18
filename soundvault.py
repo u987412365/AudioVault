@@ -1363,7 +1363,9 @@ class Window(W.QWidget):
         self.folders.rebuild(
             self.roots(),
             self.db.execute(
-                "SELECT root,folder,count(*) FROM files GROUP BY root,folder"
+                "SELECT root,folder,count(*) FROM files GROUP BY root,folder "
+                "UNION ALL SELECT root,folder,0 FROM subfolders "
+                "WHERE root IN (SELECT path FROM roots) ORDER BY 1,2"
             ),
         )
         self.colors = {

@@ -548,6 +548,32 @@ class Suite(unittest.TestCase):
         self.assertEqual((len(rows), count, page, rows[0]["duration"]), (1, 601, 2, 0))
         self.assertEqual(lib.search(db, limit_ms=30)[1], 31)
 
+    def test_subfolder_upgrade(self):
+        lib.setup(self.database)
+        db = lib.connect(self.database)
+        root = lib.register(db, self.root)
+        db.execute("DROP TABLE subfolders")
+        backup = self.root.parent / "old.db"
+        lib.backup(db, backup)
+        db.close()
+        lib.setup(self.database)
+        db = lib.connect(self.database)
+        self.addCleanup(db.close)
+        empty = self.root / "empty"
+        empty.mkdir()
+        def count():
+            return db.execute("SELECT count(*) FROM subfolders").fetchone()[0]
+        lib.scan(db, root)
+        self.assertEqual(count(), 1)
+        lib.scan(db, root, inventory=([], [PermissionError()]))
+        self.assertEqual(count(), 1)
+        lib.restore(db, backup)
+        self.assertEqual(count(), 0)
+        lib.scan(db, root)
+        empty.rmdir()
+        lib.scan(db, root)
+        self.assertEqual(count(), 0)
+
     def test_folder_order_persistence(self):
         from unittest.mock import Mock
 
@@ -813,6 +839,8 @@ class Suite(unittest.TestCase):
         app = W.QApplication.instance() or W.QApplication([])
         configure_fonts(app)
         app.setStyleSheet(STYLE)
+        empty = self.root / "숲" / "빈 폴더"
+        empty.mkdir(parents=True)
         for folder in ["숲", "숲/밤", "숲속"]:
             directory = self.root / folder
             directory.mkdir(parents=True, exist_ok=True)
@@ -845,7 +873,17 @@ class Suite(unittest.TestCase):
         tree = window.folders
         root = tree.topLevelItem(1)
         self.assertEqual(root.text(1), "4")
+        self.assertEqual(tree.nodes[str(empty)].text(1), "0")
         tree.setCurrentItem(root)
+        app.processEvents()
+        center = tree.visualItemRect(root).center().y()
+        area = C.QRect(0, center - 6, tree.indentation(), 13)
+        for expanded in (False, True):
+            self.assertEqual(root.isExpanded(), expanded)
+            image = tree.viewport().grab(area).toImage()
+            self.assertTrue(any(image.pixelColor(x, y).lightness() > 190
+                                for x in range(image.width()) for y in range(image.height())))
+            QTest.mouseClick(tree.viewport(), C.Qt.LeftButton, pos=area.center())
         self.assertTrue(window.unregister.isEnabled())
         node = tree.nodes[str(self.root / "숲")]
         self.assertEqual(node.text(1), "2")
