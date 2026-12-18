@@ -110,7 +110,7 @@ jobs:
           for ($i = 0; $i -lt 120; $i++) {
             Start-Sleep -Milliseconds 500
             $window = Get-Process -Name SoundVault -ErrorAction SilentlyContinue | Where-Object {
-              $_.Path -eq $exe -and $_.MainWindowTitle -eq 'SoundVault'
+              $_.Path -eq $exe -and $_.MainWindowTitle -eq "SoundVault $env:TAG"
             } | Select-Object -First 1
             if ($window) { break }
           }

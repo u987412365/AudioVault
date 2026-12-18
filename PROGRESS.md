@@ -2,15 +2,15 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 v1.1.0 배포 완료. 새 업데이트 동작은 v1.1.0에서 다음 버전으로 전환할 때부터 적용된다.
-- **최근 완료** — 필수 업데이트, 재실행 전 검증, 사이드바 폭 저장·아이콘 통일, 상단 버전 표시.
+- **단계** — Windows용 v1.1.1 릴리스.
+- **최근 완료** — Windows 제목 표시줄에 버전 표시, 사이드바 너비 조절바 강조 제거, 새 파일 기본 분류 아이콘 교체.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
 - **유지할 기준** — 원본 보호, 접근 불가 시 기록 보존, DB·설정 호환, 다크 테마와 기존 조작, 공식 공개 배포 경로를 유지한다.
 - **시작점** — [개발 지침](AGENTS.md)과 Git 상태를 확인한다. 데이터는 `library.py`와 `projects.py`, 화면은 `soundvault.py`, 회귀 검사는 `test_soundvault.py`부터 읽는다. 과거 배포 내용은 [변경 이력](CHANGELOG.md)을 참조한다.
 
 ## 기준 정보와 기술 스택
 
-2026-12-18 UTC 갱신. 배포 기준은 v1.1.0 `46a350d`, 버전 기준은 updater.py의 VERSION이다.
+2026-12-18 UTC 갱신. 작업 기준은 main `8b0fb7e`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -103,6 +103,7 @@ Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 
 
 | 날짜 | 목적과 이전 상태 | 조치·관련 파일 | 확인 결과와 잔여 작업 |
 |---|---|---|---|
+| 2026-12-18 | 버전 위치와 사이드바 표시 수정 | soundvault.py, windows-release.yml | Windows 기동 검사에서 태그와 제목 대조 |
 | 2026-12-18 | 필수 업데이트와 첫 재실행 안정화 | about.py, updater.py, soundvault.py, widgets.py, collection_ui.py | 교체 후 SHA-256 재확인, 사이드바 폭과 버전 표시. 동기화 폴더 실사용 재현 필요 |
 | 2026-12-18 | 하위 폴더 표시와 선택 화살표 | library.py, soundvault.py, widgets.py, collection_ui.py | 빈 폴더와 선택 상태 펼침 검사 통과 |
 | 2026-12-17 | 메인 화면과 사용법 소개 | README.md 재구성, docs/main-window.png 추가 | 합성 오디오와 가상 경로로 Qt 화면 캡처 및 육안 확인 |
@@ -184,6 +185,8 @@ with tempfile.TemporaryDirectory() as tmp:
 ```
 
 ## 최근 검증
+
+- **2026-12-18 · v1.1.1** — Qt offscreen 테스트 2건 통과. 긴 한글 파일명과 13~18px, 상세 패널 열기·닫기에서 제목과 배치, 조절바 마우스 오버 전후 이미지 일치 확인.
 
 - **2026-12-18 · v1.1.0** — 업데이트 및 화면 관련 5건 통과. Qt offscreen 긴 한글 파일명, 13~18px, 상세 패널 양쪽 상태 확인. [Windows release](https://github.com/u987412365/SoundVault/actions/runs/50355471017) 테스트·빌드·교체·기동·업로드 성공. EXE 90,905,322바이트와 SHA-256 및 버전 판정 검증 완료. Windows 동기화 폴더의 간헐적 PKG 오류는 직접 재현하지 못했다.
 

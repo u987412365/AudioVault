@@ -16,6 +16,14 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
+## [1.1.1] - 2026-12-18
+
+### Changed
+
+- 로고 옆 버전 표시를 Windows 제목 표시줄로 옮겼습니다.
+- 사이드바 너비 조절바에 마우스를 올리면 색상은 유지되고 커서만 바뀝니다.
+- 폴더 메뉴의 ‘새 파일 기본 분류’에 태그 아이콘을 사용합니다.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
@@ -60,7 +68,8 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.1.0...main
+[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.1.1...main
+[1.1.1]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.1
 [1.1.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.0
 [1.0.1]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.1
 [1.0.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.0

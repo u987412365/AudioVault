@@ -294,7 +294,7 @@ class Window(W.QWidget):
 
     def __init__(self, path):
         super().__init__()
-        self.setWindowTitle("SoundVault")
+        self.setWindowTitle(f"SoundVault v{VERSION}")
         self.resize(
             min(1560, self.screen().availableGeometry().width() - 40),
             min(910, self.screen().availableGeometry().height() - 65),
@@ -325,7 +325,6 @@ class Window(W.QWidget):
         self.logo.setObjectName("logo")
         self.logo.setIcon(icon("wave", mint))
         self.logo.setIconSize(C.QSize(40, 40))
-        self.version_label = label("v" + VERSION, "count")
         self.logo.setToolTip("홈으로 이동 · 파일 선택 해제 및 필터와 정렬 초기화")
         self.logo.setAccessibleName("SoundVault 홈")
         self.query = W.QLineEdit(placeholderText="파일명, 태그, 메모, 폴더 검색")
@@ -353,8 +352,9 @@ class Window(W.QWidget):
         settings.setIcon(icon("settings"))
         settings.setToolTip("설정")
         settings.setAccessibleName("설정")
-        bar(layout, self.logo, self.version_label, self.query, self.rescan, self.add, settings)
+        bar(layout, self.logo, self.query, self.rescan, self.add, settings)
         self.body = W.QSplitter(Qt.Horizontal)
+        self.body.setObjectName("workspace")
         self.body.setChildrenCollapsible(False)
         layout.addWidget(self.body, 1)
         side_scroll = W.QScrollArea()
@@ -991,7 +991,7 @@ class Window(W.QWidget):
             "폴더 색상 변경",
             lambda: self.pick_color("folder", path),
         )
-        rules = SideMenu(menu, icon("layers"), "새 파일 기본 분류")
+        rules = SideMenu(menu, icon("tag"), "새 파일 기본 분류")
         current = dict(self.db.execute("SELECT folder,kind FROM rules")).get(path, "")
         for value in ("", *lib.KINDS):
             action = rules.addAction(
@@ -2233,6 +2233,7 @@ QSpinBox {padding:6px;border:1px solid #33414b}
 QSplitter::handle:horizontal {width:5px;background:#1e3039}
 QSplitter::handle:vertical {height:2px;background:#283a42}
 QSplitter::handle:hover {background:#40f2cb}
+QSplitter#workspace::handle:horizontal:hover {background:#1e3039}
 QToolTip {background-color:#1b2c34;color:#eefaff;border:1px solid #506871;padding:6px}
 QLabel {padding-top:2px;padding-bottom:2px}
 QPushButton,QLineEdit,QComboBox {min-height:21px}
