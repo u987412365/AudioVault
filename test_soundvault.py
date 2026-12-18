@@ -216,12 +216,17 @@ class Suite(unittest.TestCase):
         from updater import VERSION
         self.assertEqual(w.windowTitle(), f"SoundVault v{VERSION}")
         self.assertFalse(any(label.text() == "v" + VERSION for label in w.findChildren(W.QLabel)))
-        handle = w.body.handle(1)
-        QTest.mouseMove(w.logo, w.logo.rect().center())
-        normal = handle.grab().toImage()
-        QTest.mouseMove(handle, handle.rect().center())
-        self.assertEqual(handle.cursor().shape(), C.Qt.SplitHCursor)
-        self.assertEqual(handle.grab().toImage(), normal)
+        self.assertGreaterEqual(w.query.x() - w.logo.geometry().right() - 1, 24)
+        for handle, cursor in [
+            (w.body.handle(1), C.Qt.SplitHCursor),
+            (w.side_split.handle(1), C.Qt.SplitVCursor),
+            (w.side_split.handle(2), C.Qt.SplitVCursor),
+        ]:
+            QTest.mouseMove(w.logo, w.logo.rect().center())
+            normal = handle.grab().toImage()
+            QTest.mouseMove(handle, handle.rect().center())
+            self.assertEqual(handle.cursor().shape(), cursor)
+            self.assertEqual(handle.grab().toImage(), normal)
         before = w.body.sizes()[0]
         w.body.moveSplitter(before + 60, 1)
         self.assertGreater(w.body.sizes()[0], before)

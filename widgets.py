@@ -24,7 +24,7 @@ ICONS = {
 
 def icon(name, color="#dce7ee"):
     path = ASSETS / "lucide" / (ICONS.get(name, name) + ".svg")
-    if name in ("music", "layers", "edit", "palette"):
+    if name in ("music", "layers", "edit", "palette", "categories"):
         path = ASSETS / (name + ".svg")
     svg = path.read_text(encoding="utf-8").replace("currentColor", color)
     if name in ("star", "play", "pause", "next", "prev"):

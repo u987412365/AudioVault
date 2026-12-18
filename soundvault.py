@@ -352,7 +352,8 @@ class Window(W.QWidget):
         settings.setIcon(icon("settings"))
         settings.setToolTip("설정")
         settings.setAccessibleName("설정")
-        bar(layout, self.logo, self.query, self.rescan, self.add, settings)
+        header = bar(layout, self.logo, self.query, self.rescan, self.add, settings)
+        header.insertSpacing(1, 24)
         self.body = W.QSplitter(Qt.Horizontal)
         self.body.setObjectName("workspace")
         self.body.setChildrenCollapsible(False)
@@ -388,6 +389,7 @@ class Window(W.QWidget):
         self.folder_toggle = disclosure("폴더", self.folders)
 
         self.side_split = W.QSplitter(Qt.Vertical)
+        self.side_split.setObjectName("sidebarSections")
         self.side_split.setChildrenCollapsible(False)
         self.collections = CollectionTree(self)
         self.collection_toggle = disclosure("컬렉션", self.collections)
@@ -991,7 +993,7 @@ class Window(W.QWidget):
             "폴더 색상 변경",
             lambda: self.pick_color("folder", path),
         )
-        rules = SideMenu(menu, icon("tag"), "새 파일 기본 분류")
+        rules = SideMenu(menu, icon("categories"), "새 파일 기본 분류")
         current = dict(self.db.execute("SELECT folder,kind FROM rules")).get(path, "")
         for value in ("", *lib.KINDS):
             action = rules.addAction(
@@ -2234,6 +2236,7 @@ QSplitter::handle:horizontal {width:5px;background:#1e3039}
 QSplitter::handle:vertical {height:2px;background:#283a42}
 QSplitter::handle:hover {background:#40f2cb}
 QSplitter#workspace::handle:horizontal:hover {background:#1e3039}
+QSplitter#sidebarSections::handle:vertical:hover {background:#283a42}
 QToolTip {background-color:#1b2c34;color:#eefaff;border:1px solid #506871;padding:6px}
 QLabel {padding-top:2px;padding-bottom:2px}
 QPushButton,QLineEdit,QComboBox {min-height:21px}
