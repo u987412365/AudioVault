@@ -213,14 +213,21 @@ class Suite(unittest.TestCase):
         )
         self.assertEqual(option.text, str(self.root))
         self.assertEqual(option.textElideMode, C.Qt.ElideLeft)
-        self.assertGreater(w.main_split.x(), w.logo.geometry().right())
+        from updater import VERSION
+        self.assertEqual(w.version_label.text(), "v" + VERSION)
+        self.assertGreater(w.version_label.x(), w.logo.geometry().right())
+        before = w.body.sizes()[0]
+        w.body.moveSplitter(before + 60, 1)
+        self.assertGreater(w.body.sizes()[0], before)
+        w.save_state()
+        self.assertEqual(w.settings.value("workspaceSplit"), w.body.saveState())
         sidebar = w.findChild(W.QFrame, "sidebar")
         self.assertEqual(w.repeat.x(), w.main_split.x())
         self.assertEqual(w.status.x(), w.main_split.x())
         self.assertGreater(w.status.y(), w.play.geometry().bottom())
         self.assertGreaterEqual(
             sidebar.mapTo(w, sidebar.rect().bottomLeft()).y(),
-            w.status.geometry().bottom(),
+            w.status.mapTo(w, w.status.rect().bottomLeft()).y(),
         )
         self.assertGreater(w.edit.y() - w.kind.geometry().bottom(), 6)
         self.assertGreater(w.memo.y() - w.member_add.geometry().bottom(), 6)

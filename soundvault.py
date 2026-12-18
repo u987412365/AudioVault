@@ -10,7 +10,7 @@ from PySide6 import QtGui as G
 from PySide6 import QtWidgets as W
 
 import library as lib
-from about import Updates
+from about import Updates, VERSION
 from audio import Player, output_devices, waveform
 from collection_ui import CollectionTree
 from widgets import (
@@ -325,7 +325,7 @@ class Window(W.QWidget):
         self.logo.setObjectName("logo")
         self.logo.setIcon(icon("wave", mint))
         self.logo.setIconSize(C.QSize(40, 40))
-        self.logo.setFixedWidth(235)
+        self.version_label = label("v" + VERSION, "count")
         self.logo.setToolTip("홈으로 이동 · 파일 선택 해제 및 필터와 정렬 초기화")
         self.logo.setAccessibleName("SoundVault 홈")
         self.query = W.QLineEdit(placeholderText="파일명, 태그, 메모, 폴더 검색")
@@ -353,14 +353,15 @@ class Window(W.QWidget):
         settings.setIcon(icon("settings"))
         settings.setToolTip("설정")
         settings.setAccessibleName("설정")
-        bar(layout, self.logo, self.query, self.rescan, self.add, settings)
-        body = W.QHBoxLayout()
-        layout.addLayout(body, 1)
+        bar(layout, self.logo, self.version_label, self.query, self.rescan, self.add, settings)
+        self.body = W.QSplitter(Qt.Horizontal)
+        self.body.setChildrenCollapsible(False)
+        layout.addWidget(self.body, 1)
         side_scroll = W.QScrollArea()
-        side_scroll.setFixedWidth(235)
+        side_scroll.setMinimumWidth(205)
         side_scroll.setWidgetResizable(True)
         side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        body.addWidget(side_scroll)
+        self.body.addWidget(side_scroll)
         side_panel = W.QFrame()
         side_scroll.setWidget(side_panel)
         side = W.QVBoxLayout(side_panel)
@@ -445,8 +446,12 @@ class Window(W.QWidget):
         self.browser_split.setChildrenCollapsible(False)
         self.main_split = W.QSplitter(Qt.Vertical)
         self.main_split.setChildrenCollapsible(False)
-        workspace = W.QVBoxLayout()
-        body.addLayout(workspace, 1)
+        content = W.QWidget()
+        workspace = W.QVBoxLayout(content)
+        workspace.setContentsMargins(0, 0, 0, 0)
+        self.body.addWidget(content)
+        self.body.setStretchFactor(1, 1)
+        self.body.setSizes([235, 1100])
         workspace.addWidget(self.main_split, 1)
         self.main_split.addWidget(self.browser_split)
         center = panel(self.browser_split)
@@ -1126,7 +1131,6 @@ class Window(W.QWidget):
                 "startAuto": dialog.auto.isChecked(),
                 "startRepeat": dialog.repeat.isChecked(),
                 "startScan": dialog.start_scan.isChecked(),
-                "checkUpdates": dialog.check_updates.isChecked(),
             }.items():
                 self.settings.setValue(key, value)
             self.apply_font()
@@ -1217,6 +1221,7 @@ class Window(W.QWidget):
         s = self.settings
         s.setValue("geometry", self.saveGeometry())
         s.setValue("widths", self.table.preferred)
+        s.setValue("workspaceSplit", self.body.saveState())
         s.setValue("browser", self.browser_split.saveState())
         s.setValue("sidebarV2", self.side_split.saveState())
         s.setValue("preview", self.main_split.saveState())
@@ -1267,6 +1272,7 @@ class Window(W.QWidget):
             widths[5] = 176
         self.table.enable_fit(widths)
         for key, splitter in [
+            ("workspaceSplit", self.body),
             ("browser", self.browser_split),
             ("sidebarV2", self.side_split),
             ("preview", self.main_split),
@@ -1383,7 +1389,6 @@ class Window(W.QWidget):
         rules = dict(self.db.execute("SELECT folder,kind FROM rules"))
         for path, node in self.folders.nodes.items():
             if path:
-                node.setIcon(0, icon("folder", self.colors["folder", path]))
                 if path in rules:
                     node.setText(0, f"{node.text(0)}  ·  {rules[path]}")
                     node.setToolTip(0, path + "\n새 파일 기본 분류 · " + rules[path])
@@ -2191,6 +2196,9 @@ class Window(W.QWidget):
         )
 
     def closeEvent(self, event):
+        if self.updates.dialog is not None:
+            event.ignore()
+            return
         self.save_memo()
         self.save_state()
         self.closed = True

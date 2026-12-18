@@ -2,15 +2,15 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 v1.0.1 배포 완료. 기존 라이브러리에서 빈 폴더를 표시하려면 다시 스캔한다.
-- **최근 완료** — 폴더 계층 누락과 폴더·컬렉션 선택 시 화살표가 사라지는 문제를 수정했다.
+- **단계** — Windows용 v1.1.0 릴리스. 새 업데이트 동작은 v1.1.0에서 다음 버전으로 전환할 때부터 적용된다.
+- **최근 완료** — 필수 업데이트, 재실행 전 검증, 사이드바 폭 저장·아이콘 통일, 상단 버전 표시.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
 - **유지할 기준** — 원본 보호, 접근 불가 시 기록 보존, DB·설정 호환, 다크 테마와 기존 조작, 공식 공개 배포 경로를 유지한다.
 - **시작점** — [개발 지침](AGENTS.md)과 Git 상태를 확인한다. 데이터는 `library.py`와 `projects.py`, 화면은 `soundvault.py`, 회귀 검사는 `test_soundvault.py`부터 읽는다. 과거 배포 내용은 [변경 이력](CHANGELOG.md)을 참조한다.
 
 ## 기준 정보와 기술 스택
 
-2026-12-18 UTC 갱신. 배포 기준은 v1.0.1 `b55de37`, 버전 기준은 updater.py의 VERSION이다.
+2026-12-18 UTC 갱신. 작업 기준은 main `d47eef5`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -52,7 +52,7 @@
 | 외부 드래그 | 구현 완료 / 검증 필요 | 선택 파일을 다른 앱으로 전달 | widgets.py | 코드 확인 | 타 앱 연동 미실시 |
 | 성능 최적화 | 완료 | 변경 감지·일괄 처리·비동기 조회·블록 디코딩 | library.py, soundvault.py, audio.py | test_pages 및 합성 측정 | 실제 대규모 폴더 미측정 |
 | 자동화·빌드·배포 | 완료 | 테스트 후 단일 EXE 업로드 | .github/workflows/windows-release.yml | v1.0.1 성공 | 게시 이벤트 |
-| 업데이트 | 구현 완료 / 검증 필요 | 정식판 판정·건너뛰기·검증·백업·교체 | about.py, updater.py | 모의 구버전 다운로드 및 Windows 교체 성공 | 실제 차기 버전 전환 미실시 |
+| 업데이트 | 구현 완료 / 검증 필요 | 정식판 판정·필수 설치·검증·백업·교체 | about.py, updater.py | 모의 구버전 다운로드 및 Windows 교체 성공 | 실제 차기 버전 전환 미실시 |
 | 이동 파일 자동 재연결 | 미구현 | 새 경로는 신규 등록 | library.py | README와 코드 확인 | 정책 미정 |
 | 속도·구간 반복 등 | 보류 | 별도 요청 전 추가하지 않음 | AGENTS.md | 범위 확인 | 아래 참고 |
 
@@ -68,7 +68,7 @@
 
 ## 저장 구조와 호환성
 
-Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 `library.ini`를 쓴다. LOCALAPPDATA가 없으면 홈 아래 SoundVault를 사용한다. INI에는 session, 글꼴, 음량, 반복, 업데이트 확인 등 설정을 보관한다.
+Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 `library.ini`를 쓴다. LOCALAPPDATA가 없으면 홈 아래 SoundVault를 사용한다. INI에는 session, 글꼴, 음량, 반복, workspaceSplit 등 설정을 보관한다.
 
 | 테이블 | 키와 역할 |
 |---|---|
@@ -103,6 +103,7 @@ Windows의 `%LOCALAPPDATA%\SoundVault` 아래 `library.sqlite3`와 QSettings의 
 
 | 날짜 | 목적과 이전 상태 | 조치·관련 파일 | 확인 결과와 잔여 작업 |
 |---|---|---|---|
+| 2026-12-18 | 필수 업데이트와 첫 재실행 안정화 | about.py, updater.py, soundvault.py, widgets.py, collection_ui.py | 교체 후 SHA-256 재확인, 사이드바 폭과 버전 표시. 동기화 폴더 실사용 재현 필요 |
 | 2026-12-18 | 하위 폴더 표시와 선택 화살표 | library.py, soundvault.py, widgets.py, collection_ui.py | 빈 폴더와 선택 상태 펼침 검사 통과 |
 | 2026-12-17 | 메인 화면과 사용법 소개 | README.md 재구성, docs/main-window.png 추가 | 합성 오디오와 가상 경로로 Qt 화면 캡처 및 육안 확인 |
 | 2026-12-17 | 새 대화용 진행 기록 부재 | PROGRESS.md, CHANGELOG.md 신설 및 AGENTS.md 관리 규칙 통합 | 소스 대조·테스트 25건 통과. 향후 변경마다 갱신 |
@@ -117,7 +118,7 @@ P0은 원본 손상·데이터 유실 위험, P1은 실행 불가·주요 기능
 | 우선순위·상태 | 조건과 재현 | 원인·근거 | 권장 대응과 완료 조건 |
 |---|---|---|---|
 | **P0 예방 · 첫 권장 작업** | 임시 WAV에 태그·메모·즐겨찾기·컬렉션을 지정하고 백업한 뒤 이름 변경 → 재스캔 → 기존 기록 확인 | 경로가 키여서 삭제 확정 시 연결도 정리된다. README에 명시된 동작이며 자동 승계는 없다. library.py, projects.py | test_soundvault.py에서 경로 변경과 접근 불가를 구분해 검사한다. 백업 복원과 원래 경로 복귀 후 기록 유지, 원본 해시 불변을 확인한다. 실제 사용자 파일 금지 |
-| P1 검증 대기 | 다음 정식판이 게시되면 v1.0.0에서 확인 → 업데이트 → 재시작 | 실사용 전환 미검증. about.py, updater.py | 격리된 Windows 프로필에서 기존 DB·INI 및 백업, 새 버전 표시와 중복 안내 없음을 확인한다. 검사용 정식판을 임의 게시하지 않는다 |
+| P1 검증 대기 | 다음 정식판이 게시되면 v1.1.0에서 확인 → 업데이트 → 재시작 | 실사용 전환 미검증. about.py, updater.py | 격리된 Windows 프로필에서 기존 DB·INI 및 백업, 새 버전 표시와 중복 안내 없음을 확인한다. 검사용 정식판을 임의 게시하지 않는다 |
 | P2 측정 필요 | 대규모 DB에서 여러 단어 검색과 정렬 반복 | library.py의 문자열 식과 전체 건수 조회가 비용 후보이며 병목은 미확정 | 아래 합성 검사와 실제 규모의 익명 데이터로 지연·정확도를 비교한다. 결과가 같고 측정 자료가 남으면 완료 |
 | P3 검증 대기 | 긴 한글명으로 글자 크기와 상세 패널 상태 변경 | offscreen에서 실제 Windows 배율 차이를 확인할 수 없다. widgets.py, soundvault.py | Windows에서 13~18px로 검사하고 잘림·겹침 여부를 기록한다. 확인된 결함만 수정한다 |
 
@@ -183,6 +184,8 @@ with tempfile.TemporaryDirectory() as tmp:
 ```
 
 ## 최근 검증
+
+- **2026-12-18 · v1.1.0** — 업데이트 및 화면 관련 5건 통과. Qt offscreen 긴 한글 파일명, 13~18px, 상세 패널 양쪽 상태 확인. Windows 동기화 폴더의 간헐적 PKG 오류는 직접 재현하지 못했다.
 
 - **2026-12-18 · v1.0.1** — Qt offscreen에서 하위 폴더 DB 업그레이드·복원, 드롭과 선택 화살표, 정렬 유지, 삭제 처리, 컬렉션 진입점 5건 통과. [Windows release](https://github.com/u987412365/SoundVault/actions/runs/50348115537) 테스트·빌드·교체·기동·업로드 성공. EXE 90,904,061바이트와 SHA-256 일치, 두 버전의 업데이트 판정 확인. 실제 Windows 수동 조작은 미검증.
 

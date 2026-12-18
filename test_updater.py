@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6 import QtWidgets as W
+from PySide6 import QtWidgets as W, QtCore as C
+from PySide6.QtTest import QTest
 
 import updater
 from soundvault import Window
@@ -99,16 +100,35 @@ class UpdatesTest(unittest.TestCase):
         ):
             window.settings.setValue("checkUpdates", False)
             updates.startup()
-            latest.assert_not_called()
-            window.settings.setValue("checkUpdates", True)
-            updates.startup()
+            latest.assert_called_once()
             offer.assert_called_once_with(release)
             window.settings.setValue("skipVersion", release.tag)
             updates.startup()
-            offer.assert_called_once()
-            updates.check()
             self.assertEqual(offer.call_count, 2)
 
+        from widgets import Preferences
+        window.show()
+        prefs = Preferences(window, window.keys, True)
+        prefs.setModal(True)
+        prefs.show()
+        app.processEvents()
+        updates.offer(updater.Release(release.tag, release.size, release.digest, "변경 사항\n" * 100))
+        app.processEvents()
+        dialog = updates.dialog
+        self.assertFalse(dialog.windowFlags() & C.Qt.WindowCloseButtonHint)
+        self.assertGreater(dialog.findChild(W.QPlainTextEdit).verticalScrollBar().maximum(), 0)
+        QTest.keyClick(dialog, C.Qt.Key_Escape)
+        self.assertFalse(dialog.close())
+        self.assertFalse(window.close())
+        self.assertTrue(dialog.isVisible())
+        with patch.object(window, "submit") as pending:
+            dialog.install_button.click()
+            self.assertFalse(dialog.close())
+            self.assertFalse(window.close())
+            pending.call_args.args[1](None, "network")
+            self.assertTrue(dialog.install_button.isEnabled())
+
+        with patch.object(window, "submit", submit):
             staged = self.root / "stage" / "SoundVault.exe"
             staged.parent.mkdir()
             staged.write_bytes(self.payload)
@@ -117,8 +137,10 @@ class UpdatesTest(unittest.TestCase):
                 patch("updater.download", return_value=staged),
                 patch("updater.launch_installer") as launch,
             ):
-                updates.install(release)
+                dialog.install_button.click()
                 launch.assert_called_once_with(self.target, staged, release.digest)
+            self.assertFalse(prefs.isVisible())
+            self.assertTrue(window.closed)
             backup = next(self.root.glob("backup-*"))
             self.assertTrue((backup / "library.ini").is_file())
             self.assertTrue((backup / "library.sqlite3").is_file())

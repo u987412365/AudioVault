@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -13,7 +14,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 REPO = "u987412365/SoundVault"
 URL = "https://github.com/" + REPO
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -133,6 +134,13 @@ try {
     try { $old = [Diagnostics.Process]::GetProcessById([int]$env:SV_PID) }
     catch [ArgumentException] { $old = $null }
     if ($old -and !$old.WaitForExit(60000)) { throw 'SoundVault is still running.' }
+    if ($env:SV_BOOT_PID) {
+        try { $boot = [Diagnostics.Process]::GetProcessById([int]$env:SV_BOOT_PID) }
+        catch [ArgumentException] { $boot = $null }
+        if ($boot -and $boot.Path -eq $target -and !$boot.WaitForExit(60000)) {
+            throw 'The previous launcher is still running.'
+        }
+    }
     $sha = [Security.Cryptography.SHA256]::Create()
     $stream = [IO.File]::OpenRead($staged)
     try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
@@ -151,7 +159,25 @@ try {
     $start = [Diagnostics.ProcessStartInfo]::new($target)
     $start.UseShellExecute = $false
     $start.WorkingDirectory = [IO.Path]::GetDirectoryName($target)
-    $app = [Diagnostics.Process]::Start($start)
+    # Reopen the installed file and hold a read lock through process creation.
+    # Sync providers and virus scanners may delay access after File.Replace.
+    for ($i=0; $i -lt 30; $i++) {
+        $stream = $null
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            $stream = [IO.File]::OpenRead($target)
+            $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+            if ($hash -ne $env:SV_SHA256) { throw 'Installed file verification failed.' }
+            $app = [Diagnostics.Process]::Start($start)
+            break
+        } catch {
+            if ($i -eq 29) { throw }
+            [Threading.Thread]::Sleep(500)
+        } finally {
+            if ($stream) { $stream.Dispose() }
+            $sha.Dispose()
+        }
+    }
     if ($app.WaitForExit(15000) -and $app.ExitCode -ne 0) {
         throw 'The new version exited with an error.'
     }
@@ -183,7 +209,12 @@ def launch_installer(target, staged, digest):
         SV_STAGED=str(staged),
         SV_SHA256=digest.removeprefix("sha256:"),
         SV_PID=str(os.getpid()),
+        SV_BOOT_PID=str(os.getppid()) if getattr(sys, "frozen", False) else "",
     )
+    # A restarted onefile app must not inherit the old extraction directory.
+    for key in list(env):
+        if key.startswith("_PYI_"):
+            del env[key]
     return subprocess.Popen(
         [str(powershell), "-NoProfile", "-NonInteractive", "-Command", INSTALL],
         env=env,

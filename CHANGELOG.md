@@ -16,6 +16,21 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
+## [1.1.0] - 2026-12-18
+
+### Added
+
+- 상단에 현재 버전을 표시하고 왼쪽 사이드바 너비를 조절해 저장할 수 있습니다.
+
+### Changed
+
+- 새 버전 확인 시 변경 내용을 스크롤로 확인하고 필수 업데이트를 진행합니다. 설치 중 창 닫기를 막고 실패 시 재시도 또는 앱 종료를 제공합니다.
+- 사이드바의 컬렉션과 폴더 아이콘을 민트색으로 통일했습니다.
+
+### Fixed
+
+- 첫 재실행 시 실행 파일을 읽지 못하는 문제를 줄이기 위해 이전 실행기 종료를 기다리고 교체한 파일을 다시 검증한 뒤 자동 실행합니다.
+
 ## [1.0.1] - 2026-12-18
 
 ### Fixed
@@ -45,6 +60,7 @@ SoundVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.0.1...main
+[Unreleased]: https://github.com/u987412365/SoundVault/compare/v1.1.0...main
+[1.1.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.1.0
 [1.0.1]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.1
 [1.0.0]: https://github.com/u987412365/SoundVault/releases/tag/v1.0.0

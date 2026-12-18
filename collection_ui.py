@@ -5,7 +5,7 @@ from PySide6 import QtGui as G
 from PySide6 import QtWidgets as W
 
 import projects
-from widgets import ComboBox, SidebarTree, icon, palette_color
+from widgets import MINT, ComboBox, SidebarTree, icon, palette_color
 
 Qt = C.Qt
 
@@ -52,24 +52,24 @@ class CollectionTree(SidebarTree):
             for key, r in self.rows.items():
                 children.setdefault(r["parent"], []).append(key)
 
+            layers = icon("layers", MINT)
+
             def add(k, parent):
-                name, count, color = (
+                name, count = (
                     (
                         "컬렉션 필터 해제" if self.rows else "첫 컬렉션 만들기",
                         None,
-                        "#9bb0bd",
                     )
                     if not k
                     else (
                         self.rows[k]["name"],
                         self.rows[k]["total"],
-                        self.rows[k]["color"],
                     )
                 )
                 node = W.QTreeWidgetItem(
                     parent, [name, "" if count is None else f"{count:,}"]
                 )
-                node.setIcon(0, icon("layers", color))
+                node.setIcon(0, layers)
                 node.setData(0, Qt.UserRole, k)
                 node.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
                 node.setForeground(1, G.QColor("#b7c9d3"))

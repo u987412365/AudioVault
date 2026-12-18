@@ -308,7 +308,7 @@ class FolderTree(SidebarTree):
         self.blockSignals(True)
         self.clear()
         self.nodes = {}
-        folder_icon = icon("folder")
+        folder_icon = icon("folder", MINT)
 
         def add(parent, path):
             node = W.QTreeWidgetItem(
@@ -1003,7 +1003,6 @@ class Preferences(W.QDialog):
 
     def reset_all(self):
         self.reset_requested = True
-        self.check_updates.setChecked(True)
         self.scale.setCurrentText("100%")
         self.restore.setChecked(True)
         self.compact.setChecked(False)

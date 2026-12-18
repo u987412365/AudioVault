@@ -14,7 +14,7 @@ from PySide6 import QtWidgets as W
 import library
 import updater
 from updater import URL, VERSION
-from widgets import ASSETS, AutoSwitch, label
+from widgets import ASSETS, Preferences, label
 
 
 def compare_release(tag):
@@ -26,6 +26,48 @@ def compare_release(tag):
     return "최신 버전을 사용 중입니다."
 
 
+class UpdateDialog(W.QDialog):
+    def __init__(self, owner, release):
+        super().__init__(owner)
+        self.setWindowTitle("SoundVault 업데이트")
+        self.setWindowFlags(C.Qt.Dialog | C.Qt.CustomizeWindowHint | C.Qt.WindowTitleHint)
+        self.setWindowModality(C.Qt.ApplicationModal)
+        self.resize(520, 380)
+        layout = W.QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(12)
+        layout.addWidget(label(f"SoundVault  v{VERSION} → {release.tag}", "heading"))
+        layout.addWidget(W.QLabel(f"업데이트 내용  ·  {release.size / 1048576:.1f} MB"))
+        notes = W.QPlainTextEdit()
+        notes.setReadOnly(True)
+        notes.setPlainText(release.notes or "등록된 변경 내용이 없습니다.")
+        notes.setVerticalScrollBarPolicy(C.Qt.ScrollBarAlwaysOn)
+        layout.addWidget(notes, 1)
+        self.status = W.QLabel("계속 사용하려면 업데이트하세요. 라이브러리와 설정을 백업한 뒤 자동으로 다시 시작합니다.")
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(C.Qt.PlainText)
+        layout.addWidget(self.status)
+        self.progress = W.QProgressBar()
+        self.progress.hide()
+        layout.addWidget(self.progress)
+        row = W.QHBoxLayout()
+        layout.addLayout(row)
+        row.addStretch()
+        self.exit_button = W.QPushButton("프로그램 종료")
+        self.exit_button.hide()
+        row.addWidget(self.exit_button)
+        self.install_button = W.QPushButton("업데이트")
+        self.install_button.setObjectName("primary")
+        self.install_button.setDefault(True)
+        row.addWidget(self.install_button)
+
+    def reject(self):
+        pass  # Escape must not dismiss a required update.
+
+    def closeEvent(self, event):
+        event.ignore()
+
+
 class Updates(C.QObject):
     message = C.Signal(str)
     progress = C.Signal(int)
@@ -33,6 +75,7 @@ class Updates(C.QObject):
     def __init__(self, owner):
         super().__init__(owner)
         self.owner = owner
+        self.dialog = None
         self.busy = False
         self.cancelled = threading.Event()
         self.portable = (
@@ -42,10 +85,10 @@ class Updates(C.QObject):
         )
 
     def startup(self):
-        if self.portable and self.owner.settings.value("checkUpdates", True, type=bool):
-            self.check(automatic=True)
+        if self.portable:
+            self.check()
 
-    def check(self, automatic=False):
+    def check(self):
         if self.busy:
             return
         self.busy = True
@@ -60,11 +103,6 @@ class Updates(C.QObject):
                 self.message.emit("최신 버전을 사용 중입니다.")
                 return
             self.message.emit(compare_release(release.tag))
-            if automatic and (
-                self.owner.settings.value("skipVersion") == release.tag
-                or not self.owner.settings.value("checkUpdates", True, type=bool)
-            ):
-                return
             if not self.portable:
                 self.message.emit(
                     "새 버전이 있습니다. 최신 릴리스에서 SoundVault.exe를 받으세요."
@@ -75,58 +113,47 @@ class Updates(C.QObject):
         self.owner.submit(updater.latest, checked)
 
     def offer(self, release):
-        parent = W.QApplication.activeModalWidget() or self.owner
-        box = W.QMessageBox(parent)
-        box.setWindowTitle("SoundVault 업데이트")
-        box.setTextFormat(C.Qt.PlainText)
-        box.setText(f"SoundVault  v{VERSION} → {release.tag}")
-        box.setInformativeText(
-            f"{release.size / 1048576:.1f} MB · 다운로드 후 라이브러리와 설정을 백업하고 다시 시작합니다.\n설정 창에서 저장하지 않은 변경은 취소됩니다."
-        )
-        if release.notes:
-            box.setDetailedText(release.notes)
-        install = box.addButton("업데이트", W.QMessageBox.AcceptRole)
-        skip = box.addButton("이 버전 건너뛰기", W.QMessageBox.ActionRole)
-        later = box.addButton("나중에", W.QMessageBox.RejectRole)
-        box.setDefaultButton(later)
-        box.exec()
-        if box.clickedButton() == skip:
-            self.owner.settings.setValue("skipVersion", release.tag)
-        elif box.clickedButton() == install:
-            if self.owner.scanning or self.owner.pool.activeThreadCount():
-                W.QMessageBox.information(
-                    parent, "업데이트", "작업 완료 후 설정 → 정보에서 다시 확인하세요."
-                )
-                return
-            if parent is not self.owner:
-                parent.reject()
-            self.install(release)
+        self.busy = True
+        # Let existing modal editors finish before blocking the main window.
+        modal = W.QApplication.activeModalWidget()
+        if modal and not isinstance(modal, Preferences):
+            C.QTimer.singleShot(200, self, lambda: self.offer(release) if not self.owner.closed else None)
+            return
+        self.dialog = UpdateDialog(modal or self.owner, release)
+        if modal:
+            self.dialog.status.setText(self.dialog.status.text() + " 저장하지 않은 설정은 취소됩니다.")
+        self.dialog.install_button.clicked.connect(lambda: self.install(release))
+        self.dialog.exit_button.clicked.connect(self.exit_app)
+        self.dialog.show()
+
+    def exit_app(self):
+        parent = self.dialog.parentWidget()
+        self.dialog.hide()
+        if isinstance(parent, Preferences):
+            parent.reject()
+        self.dialog = None
+        self.owner.close()
 
     def install(self, release):
+        dialog = self.dialog
+        dialog.install_button.setEnabled(False)
+        dialog.exit_button.hide()
+        if self.owner.scanning or self.owner.pool.activeThreadCount():
+            dialog.status.setText("진행 중인 작업이 끝나면 다운로드를 시작합니다.")
+            C.QTimer.singleShot(200, self, lambda: self.install(release))
+            return
         target = Path(sys.executable)
-        self.busy = True
-        self.cancelled.clear()
-        dialog = W.QProgressDialog(
-            "SoundVault 다운로드 중…", "취소", 0, 100, self.owner
-        )
-        dialog.setWindowTitle("업데이트")
-        dialog.setWindowModality(C.Qt.ApplicationModal)
-        dialog.setAutoClose(False)
-        dialog.setAutoReset(False)
-        dialog.canceled.connect(self.cancelled.set)
-        self.progress.connect(dialog.setValue)
-        dialog.show()
+        dialog.status.setText("업데이트 다운로드 및 검증 중…")
+        dialog.progress.setValue(0)
+        dialog.progress.show()
+        self.progress.connect(dialog.progress.setValue)
 
         def ready(staged, error):
-            self.busy = False
-            self.progress.disconnect(dialog.setValue)
-            dialog.hide()
-            dialog.deleteLater()
+            self.progress.disconnect(dialog.progress.setValue)
             try:
-                if self.cancelled.is_set():
-                    return
                 if error:
                     raise OSError(error)
+                dialog.status.setText("라이브러리와 설정을 백업하고 다시 시작합니다…")
                 self.owner.save_memo()
                 self.owner.save_state()
                 if self.owner.settings.status() != C.QSettings.NoError:
@@ -140,13 +167,13 @@ class Updates(C.QObject):
                 shutil.copy2(self.owner.settings.fileName(), backup / "library.ini")
                 updater.launch_installer(target, staged, release.digest)
                 staged = None
-                self.owner.close()
+                self.exit_app()
             except (OSError, sqlite3.Error) as exc:
-                W.QMessageBox.warning(
-                    self.owner,
-                    "업데이트 실패",
-                    f"{exc}\n최신 릴리스에서 직접 내려받을 수 있습니다.",
-                )
+                dialog.progress.hide()
+                dialog.status.setText(f"업데이트 실패 · {exc}\n다시 시도하거나 종료 후 최신 EXE를 직접 설치하세요.")
+                dialog.install_button.setText("다시 시도")
+                dialog.install_button.setEnabled(True)
+                dialog.exit_button.show()
             finally:
                 if staged:
                     shutil.rmtree(staged.parent, ignore_errors=True)
@@ -167,13 +194,7 @@ def add_about(dialog, form):
     title = label("SoundVault  v" + VERSION, "heading")
     title.setAlignment(C.Qt.AlignCenter)
     form.addRow(title)
-    dialog.check_updates = AutoSwitch("시작할 때 업데이트 확인")
-    dialog.check_updates.setProperty("aligned", True)
-    dialog.check_updates.setChecked(
-        dialog.owner.settings.value("checkUpdates", True, type=bool)
-    )
-    form.addRow(dialog.check_updates)
-    status = label("새 버전이 있으면 설치 전에 알려드립니다.", "count")
+    status = label("시작할 때 새 버전을 확인합니다. 새 버전이 있으면 업데이트가 필요합니다.", "count")
     status.setTextFormat(C.Qt.PlainText)
     status.setWordWrap(True)
     form.addRow(status)
