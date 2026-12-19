@@ -12,7 +12,7 @@ if errorlevel 1 (
 )
 if /i "%~1"=="build" goto build
 if /i "%~1"=="portable" goto build
-"%PY%" soundvault.py || goto fail
+"%PY%" audiovault.py || goto fail
 exit /b 0
 
 :build
@@ -20,14 +20,14 @@ exit /b 0
 "%PY%" -m unittest -v || goto fail
 if /i "%~1"=="portable" (
     "%PY%" build_windows.py onefile || goto fail
-    echo Built dist\SoundVault.exe
+    echo Built dist\AudioVault.exe
 ) else (
     "%PY%" build_windows.py onedir || goto fail
-    echo Built dist\SoundVault\SoundVault.exe
+    echo Built dist\AudioVault\AudioVault.exe
 )
 exit /b 0
 
 :fail
-echo SoundVault requires 64-bit Python 3.12 with the Python launcher.
+echo AudioVault requires 64-bit Python 3.12 with the Python launcher.
 pause
 exit /b 1

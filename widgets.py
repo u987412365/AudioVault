@@ -11,7 +11,7 @@ from audio import output_devices
 
 Qt = C.Qt
 MINT = "#40f2cb"
-KIND_COLORS = {"BGM": "#c4a2ff", "SFX": "#ffbc65", "AMB": "#78dfbe", "Voice": "#88c9ff"}
+KIND_COLORS = {"Music": "#c4a2ff", "SFX": "#ffbc65", "AMB": "#78dfbe", "Voice": "#88c9ff"}
 ASSETS = Path(__file__).resolve().parent / "assets"
 ICONS = {
     "wave": "audio-lines",
@@ -223,7 +223,7 @@ class FolderTree(SidebarTree):
             return
         drag = G.QDrag(self)
         mime = C.QMimeData()
-        mime.setData("application/x-soundvault-folder", self.path().encode())
+        mime.setData("application/x-audiovault-folder", self.path().encode())
         drag.setMimeData(mime)
         drag.setPixmap(self.viewport().grab(self.visualItemRect(self.currentItem())))
         drag.exec(Qt.MoveAction)
@@ -625,7 +625,7 @@ DEFAULTS = {
     "다음 파일": "Alt+Right",
     "반복": "Ctrl+R",
     "즐겨찾기 전환": "Ctrl+D",
-    "BGM 분류": "Ctrl+1",
+    "Music 분류": "Ctrl+1",
     "SFX 분류": "Ctrl+2",
     "AMB 분류": "Ctrl+3",
     "Voice 분류": "Ctrl+4",
@@ -636,7 +636,7 @@ DEFAULTS = {
 class Preferences(W.QDialog):
     def __init__(self, parent, keys, restore):
         super().__init__(parent)
-        self.setWindowTitle("SoundVault 설정")
+        self.setWindowTitle("AudioVault 설정")
         self.setFixedSize(
             C.QSize(600, 560).boundedTo(
                 self.screen().availableGeometry().size() - C.QSize(24, 50)
@@ -717,7 +717,7 @@ class Preferences(W.QDialog):
         self.scale.addItems(["90%", "100%", "110%", "125%", "150%"])
         self.scale.setCurrentText(settings.value("scale", "100%"))
         general.addRow("화면 배율 · 재시작 후", self.scale)
-        self.preview = label("발걸음 · SoundVault  00:01:250", "preview")
+        self.preview = label("발걸음 · AudioVault  00:01:250", "preview")
         general.addRow("글꼴 미리보기", self.preview)
         self.family.currentTextChanged.connect(self.update_preview)
         self.font_size.currentTextChanged.connect(self.update_preview)

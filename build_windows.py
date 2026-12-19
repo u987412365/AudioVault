@@ -10,13 +10,13 @@ def build(mode):
     import pefile
     import PyInstaller.__main__
 
-    icon = Path("assets/SoundVault.ico")
+    icon = Path("assets/AudioVault.ico")
     options = [
         "--noconfirm",
         "--windowed",
         "--" + mode,
         "--name",
-        "SoundVault",
+        "AudioVault",
         "--icon",
         str(icon),
         "--add-data",
@@ -31,8 +31,8 @@ def build(mode):
     libs = Path(sysconfig.get_path("platlib")) / "av.libs"
     if libs.is_dir():
         options.extend(["--add-binary", f"{libs}:av.libs"])
-    PyInstaller.__main__.run([*options, "soundvault.py"])
-    exe = Path("dist") / ("SoundVault" if mode == "onedir" else "") / "SoundVault.exe"
+    PyInstaller.__main__.run([*options, "audiovault.py"])
+    exe = Path("dist") / ("AudioVault" if mode == "onedir" else "") / "AudioVault.exe"
     # Compare the actual RT_ICON images with the ICO directory entries.
     data = icon.read_bytes()
     count = struct.unpack_from("<H", data, 4)[0]

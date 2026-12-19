@@ -294,7 +294,7 @@ class Window(W.QWidget):
 
     def __init__(self, path):
         super().__init__()
-        self.setWindowTitle(f"SoundVault v{VERSION}")
+        self.setWindowTitle(f"AudioVault v{VERSION}")
         self.resize(
             min(1560, self.screen().availableGeometry().width() - 40),
             min(910, self.screen().availableGeometry().height() - 65),
@@ -319,14 +319,14 @@ class Window(W.QWidget):
         self.player = Player()
         layout = W.QVBoxLayout(self)
         self.setAcceptDrops(True)
-        self.setWindowIcon(G.QIcon(str(ASSETS / "SoundVault.ico")))
+        self.setWindowIcon(G.QIcon(str(ASSETS / "AudioVault.ico")))
         dark_caption(self)
-        self.logo = button("  SoundVault", self.home)
+        self.logo = button("  AudioVault", self.home)
         self.logo.setObjectName("logo")
         self.logo.setIcon(icon("wave", mint))
         self.logo.setIconSize(C.QSize(40, 40))
         self.logo.setToolTip("홈으로 이동 · 파일 선택 해제 및 필터와 정렬 초기화")
-        self.logo.setAccessibleName("SoundVault 홈")
+        self.logo.setAccessibleName("AudioVault 홈")
         self.query = W.QLineEdit(placeholderText="파일명, 태그, 메모, 폴더 검색")
         self.query.addAction(icon("search"), W.QLineEdit.LeadingPosition)
         self.query.setClearButtonEnabled(True)
@@ -466,7 +466,7 @@ class Window(W.QWidget):
         self.tabs = W.QTabBar()
         self.tabs.setDrawBase(False)
         tips = {
-            "BGM": "Background Music · 배경 음악",
+            "Music": "Music · 음악",
             "SFX": "Sound Effects · 효과음",
             "AMB": "Ambience · 빗소리, 바람 소리 같은 환경음",
             "Voice": "Voice · 대사, 내레이션 등 목소리",
@@ -932,7 +932,7 @@ class Window(W.QWidget):
                 )
         menu.addSeparator()
         for kind, title in [
-            ("BGM", "BGM으로 분류"),
+            ("Music", "Music으로 분류"),
             ("SFX", "SFX로 분류"),
             ("AMB", "AMB로 분류"),
             ("Voice", "Voice로 분류"),
@@ -942,7 +942,7 @@ class Window(W.QWidget):
             action = menu.addAction(
                 icon(
                     {
-                        "BGM": "music",
+                        "Music": "music",
                         "SFX": "wave",
                         "AMB": "wave",
                         "Voice": "volume",
@@ -953,7 +953,7 @@ class Window(W.QWidget):
                 title,
                 lambda checked=False, k=kind: self.classify_files(paths, k),
             )
-            action.setEnabled(any(row["kind"] != kind for row in rows))
+            action.setEnabled(any(lib.kind_label(row["kind"]) != kind for row in rows))
         return menu
 
     def copy_files(self, rows, key):
@@ -1002,7 +1002,7 @@ class Window(W.QWidget):
                 value or "상위 설정 또는 파일명 사용",
             )
             action.setCheckable(True)
-            action.setChecked(current == value)
+            action.setChecked(lib.kind_label(current) == value)
             action.triggered.connect(
                 lambda checked=False, k=value: self.set_default(path, k)
             )
@@ -1074,7 +1074,7 @@ class Window(W.QWidget):
         dest, _ = W.QFileDialog.getSaveFileName(
             self,
             "새 백업 파일",
-            f"SoundVault-{time.strftime('%Y%m%d-%H%M%S')}.sqlite3",
+            f"AudioVault-{time.strftime('%Y%m%d-%H%M%S')}.sqlite3",
             "SQLite (*.sqlite3)",
         )
         if not dest:
@@ -1182,7 +1182,7 @@ class Window(W.QWidget):
             lambda: self.move(1),
             self.repeat.click,
             self.toggle_selected_favorites,
-            lambda: self.classify_files(self.edit_paths, "BGM"),
+            lambda: self.classify_files(self.edit_paths, "Music"),
             lambda: self.classify_files(self.edit_paths, "SFX"),
             lambda: self.classify_files(self.edit_paths, "AMB"),
             lambda: self.classify_files(self.edit_paths, "Voice"),
@@ -1191,6 +1191,8 @@ class Window(W.QWidget):
         for i, ((name, default), fn) in enumerate(
             zip(DEFAULTS.items(), functions, strict=True)
         ):
+            if name == "Music 분류":
+                default = self.settings.value("keys/BGM 분류", default)
             key = self.settings.value("keys/" + name.replace("/", "_"), default)
             self.keys[name] = key
             target = self if i < 2 else self.table
@@ -1319,13 +1321,13 @@ class Window(W.QWidget):
             # Earlier versions stored the index, with 미분류 at 3.
             kind = state["kind"]
             if isinstance(kind, int):
-                kind = ("전체", "BGM", "SFX", "미분류")[kind]
+                kind = ("전체", "Music", "SFX", "미분류")[kind]
             self.tabs.setCurrentIndex(
                 next(
                     (
                         i
                         for i in range(self.tabs.count())
-                        if self.tabs.tabText(i) == kind
+                        if self.tabs.tabText(i) == lib.kind_label(kind)
                     ),
                     0,
                 )
@@ -1396,7 +1398,7 @@ class Window(W.QWidget):
         self.used_colors = set(self.colors.values())
         self.color_index = 0
         self.ensure_colors("folder", self.folders.nodes)
-        rules = dict(self.db.execute("SELECT folder,kind FROM rules"))
+        rules = {p: lib.kind_label(k) for p, k in self.db.execute("SELECT folder,kind FROM rules")}
         for path, node in self.folders.nodes.items():
             if path:
                 if path in rules:
@@ -1982,7 +1984,7 @@ class Window(W.QWidget):
             self.kind.addItem("기존 분류 유지")
         self.kind.addItems(["미분류", *lib.KINDS])
         if not multi:
-            self.kind.setCurrentText(row["kind"])
+            self.kind.setCurrentText(lib.kind_label(row["kind"]))
         paths = tuple(sorted(r["path"] for r in rows))
         if paths != self.edit_paths:
             self.save_memo()
@@ -2090,7 +2092,7 @@ class Window(W.QWidget):
         with self.db:
             self.db.executemany(
                 "UPDATE files SET kind=? WHERE path=?",
-                [(kind, path) for path in paths],
+                [(lib.kind_code(kind), path) for path in paths],
             )
         if set(paths) == set(self.edit_paths):
             self.saved("분류 저장 완료")
@@ -2344,17 +2346,21 @@ def configure_fonts(app):
 if __name__ == "__main__":
     if sys.platform == "win32":
         os.environ.setdefault("QT_QPA_PLATFORM", "windows:fontengine=directwrite")
-    data = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "SoundVault"
+    try:
+        data = lib.data_directory(Path(os.environ.get("LOCALAPPDATA", Path.home())))
+    except (OSError, sqlite3.Error) as exc:
+        app = W.QApplication(sys.argv)
+        W.QMessageBox.critical(None, "AudioVault", f"라이브러리 준비 실패. 기존 데이터를 확인하세요.\n{exc}")
+        sys.exit(1)
     settings = C.QSettings(str(data / "library.ini"), C.QSettings.IniFormat)
     scale = settings.value("scale", "100%")
     if scale in ("90%", "110%", "125%", "150%"):
         os.environ["QT_SCALE_FACTOR"] = str(int(scale[:-1]) / 100)
     app = W.QApplication(sys.argv)
-    app.setWindowIcon(G.QIcon(str(ASSETS / "SoundVault.ico")))
+    app.setWindowIcon(G.QIcon(str(ASSETS / "AudioVault.ico")))
     configure_fonts(app)
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
-    data.mkdir(parents=True, exist_ok=True)
     window = Window(data / "library.sqlite3")
     window.show()
     C.QTimer.singleShot(1500, window.updates.startup)

@@ -1,10 +1,10 @@
-# SoundVault 개발 지침
+# AudioVault 개발 지침
 
-SoundVault는 Windows 10·11 x64용 로컬 오디오 라이브러리다. 많은 파일을 빠르게 검색하고 미리 들으며, 원본을 이동하지 않고 프로젝트별로 정리하는 흐름을 우선한다.
+AudioVault는 Windows 10·11 x64용 로컬 오디오 라이브러리다. 많은 파일을 빠르게 검색하고 미리 들으며, 원본을 이동하지 않고 프로젝트별로 정리하는 흐름을 우선한다.
 
 ## 작업 시작
 
-- 저장소 루트에서 `git status -sb`와 `git remote -v`로 현재 브랜치, 작업 중인 변경, 대상 저장소를 확인한다. 공식 저장소는 `u987412365/SoundVault`다.
+- 저장소 루트에서 `git status -sb`와 `git remote -v`로 현재 브랜치, 작업 중인 변경, 대상 저장소를 확인한다. 공식 저장소는 `u987412365/AudioVault`다.
 - 사용자와의 대화, UI 문구, 커밋 메시지와 릴리스 노트는 한국어를 기본으로 한다. 코드 식별자와 기술 명칭은 원문을 유지한다.
 - 요청과 관련된 코드와 테스트를 함께 읽는다. 사용자가 편집한 내용은 보존하고, 사용법이 바뀌면 `README.md`도 갱신한다.
 
@@ -12,7 +12,7 @@ SoundVault는 Windows 10·11 x64용 로컬 오디오 라이브러리다. 많은 
 
 | 작업 영역 | 파일 |
 | --- | --- |
-| 앱 시작, 메인 화면, 선택과 재생 연결 | `soundvault.py` |
+| 앱 시작, 메인 화면, 선택과 재생 연결 | `audiovault.py` |
 | 설정, 단축키, 표와 공통 UI | `widgets.py` |
 | 오디오 처리, 파형, 재생 | `audio.py` |
 | SQLite 라이브러리, 스캔과 검색 | `library.py` |
@@ -24,10 +24,10 @@ SoundVault는 Windows 10·11 x64용 로컬 오디오 라이브러리다. 많은 
 
 - 원본 오디오를 수정하거나 삭제하지 않는다. 컬렉션 추가와 제거는 연결 정보만 바꾼다. 명시적으로 내보낼 때만 오디오를 복사한다.
 - 재스캔 시 삭제가 확인된 파일과 등록 폴더는 라이브러리에서 정리한다. 드라이브 연결 해제나 권한 오류로 확인할 수 없는 경로의 기록은 보존한다.
-- `%LOCALAPPDATA%\SoundVault`의 `library.sqlite3`와 `library.ini`를 기존 버전과 호환되게 유지한다. 설정 키가 누락된 경우 기본값으로 열리도록 하고, 스키마 변경 시 기존 데이터로 업그레이드를 테스트한다.
+- `%LOCALAPPDATA%\AudioVault`의 `library.sqlite3`와 `library.ini`를 기존 버전과 호환되게 유지한다. 설정 키가 누락된 경우 기본값으로 열리도록 하고, 스키마 변경 시 기존 데이터로 업그레이드를 테스트한다.
 - 자동 재생을 켜도 우클릭이나 Ctrl 다중 선택으로 재생을 시작하지 않는다. 외부 앱으로 파일을 드래그하는 동작을 유지한다.
 - 태그는 Enter로 확정한 뒤 입력란을 비운다. 자동 완성 탐색이나 포커스 이동만으로 저장하지 않는다. 분류와 메모는 자동 저장한다.
-- 분류는 BGM, SFX, AMB, Voice, 미분류를 사용한다. 분류 동작을 수정하면 상단 필터, 상세 정보, 우클릭 메뉴, 폴더 기본값과 단축키를 함께 확인한다.
+- 분류는 Music, SFX, AMB, Voice, 미분류를 사용한다. 분류 동작을 수정하면 상단 필터, 상세 정보, 우클릭 메뉴, 폴더 기본값과 단축키를 함께 확인한다.
 - 로고를 누르면 전체 사운드로 돌아가고 필터, 정렬, 파일 선택을 초기화한다.
 
 ## 화면과 기능 범위
@@ -47,7 +47,7 @@ python -m pip install -r requirements.txt
 python -m unittest -v
 ```
 
-- Windows에서는 `SoundVault.cmd`로 앱을 실행할 수 있다. 화면이 없는 Linux에서는 `QT_QPA_PLATFORM=offscreen python -m unittest -v`로 테스트한다.
+- Windows에서는 `AudioVault.cmd`로 앱을 실행할 수 있다. 화면이 없는 Linux에서는 `QT_QPA_PLATFORM=offscreen python -m unittest -v`로 테스트한다.
 - 동작 변경이나 버그 수정에는 해당 상황을 재현하는 테스트를 추가하거나 갱신한다. 임시 폴더와 테스트용 DB를 사용한다.
 - Windows 실행 파일 교체 로직은 `python test_windows_install.py` 또는 GitHub Actions의 `Windows updater check`로 검증한다.
 - 완료 보고에는 실제로 실행한 검사와 결과를 적고, 확인하지 못한 Windows 동작이나 배포 단계는 구분해 밝힌다.
@@ -60,9 +60,9 @@ python -m unittest -v
 - 릴리스 요청 시 다음 순서로 진행한다.
 
 1. `updater.py`의 `VERSION`을 `X.Y.Z`로 설정하고 테스트한다. 배포 대상 커밋과 `vX.Y.Z` 태그가 일치하는지 확인한다.
-2. 해당 커밋과 태그를 푸시하고 GitHub Releases에 같은 태그로 정식 릴리스를 게시한다. 태그 푸시만으로는 자동 빌드가 시작되지 않는다.
-3. GitHub Actions의 `Windows release`에서 테스트, Windows x64 빌드, 실행 파일 교체·기동 검사와 업로드가 성공했는지 확인한다.
-4. 배포용 첨부 파일은 단일 `SoundVault.exe`만 사용한다. 실제 다운로드 파일의 크기와 SHA-256을 GitHub 릴리스 정보와 대조하고, 앱의 최신 버전 판정을 확인한다.
+2. 해당 커밋과 태그를 푸시하고 GitHub Releases에 같은 태그로 릴리스 초안을 만든 뒤 `Windows release`를 해당 태그로 수동 실행한다. 태그 푸시만으로는 자동 빌드가 시작되지 않는다.
+3. GitHub Actions의 `Windows release`에서 테스트, Windows x64 빌드, 실행 파일 교체·기동 검사와 업로드가 성공했는지 확인한 뒤 초안을 정식 게시한다.
+4. 배포용 첨부 파일은 단일 `AudioVault.exe`만 사용한다. 실제 다운로드 파일의 크기와 SHA-256을 GitHub 릴리스 정보와 대조하고, 앱의 최신 버전 판정을 확인한다.
 5. 업데이트 시 라이브러리·설정 백업과 실행 파일 무결성 검증을 유지한다. 릴리스 페이지와 검증한 EXE 링크를 사용자에게 제공한다.
 
 ## 프로젝트 문서 관리 규칙

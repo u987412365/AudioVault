@@ -14,11 +14,11 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "1.1.3"
-REPO = "u987412365/SoundVault"
+VERSION = "1.1.4"
+REPO = "u987412365/AudioVault"
 URL = "https://github.com/" + REPO
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
-ASSET = "SoundVault.exe"
+ASSET = "AudioVault.exe"
 
 
 @dataclass(frozen=True)
@@ -71,7 +71,7 @@ def latest():
     request = urllib.request.Request(
         API,
         headers={
-            "User-Agent": f"SoundVault/{VERSION}",
+            "User-Agent": f"AudioVault/{VERSION}",
             "Accept": "application/vnd.github+json",
         },
     )
@@ -89,14 +89,14 @@ def latest():
 
 def download(release, target, cancelled, progress):
     # Keep staging on the target volume for Windows File.Replace.
-    folder = Path(tempfile.mkdtemp(prefix=".soundvault-", dir=target.parent))
+    folder = Path(tempfile.mkdtemp(prefix=".audiovault-", dir=target.parent))
     staged = folder / ASSET
     try:
         digest = hashlib.sha256()
         received = 0
         deadline = time.monotonic() + 600
         request = urllib.request.Request(
-            release.url, headers={"User-Agent": f"SoundVault/{VERSION}"}
+            release.url, headers={"User-Agent": f"AudioVault/{VERSION}"}
         )
         with (
             urllib.request.urlopen(request, timeout=15) as response,
@@ -125,17 +125,17 @@ def download(release, target, cancelled, progress):
 # The PyInstaller onefile parent can hold the executable briefly after Python exits.
 INSTALL = r"""
 $ErrorActionPreference = 'Stop'
-$target = $env:SV_TARGET
-$staged = $env:SV_STAGED
+$target = $env:AUDIOVAULT_TARGET
+$staged = $env:AUDIOVAULT_STAGED
 $backup = $staged + '.previous'
 $env:PYINSTALLER_RESET_ENVIRONMENT = '1'
 $installed = $false
 try {
-    try { $old = [Diagnostics.Process]::GetProcessById([int]$env:SV_PID) }
+    try { $old = [Diagnostics.Process]::GetProcessById([int]$env:AUDIOVAULT_PID) }
     catch [ArgumentException] { $old = $null }
-    if ($old -and !$old.WaitForExit(60000)) { throw 'SoundVault is still running.' }
-    if ($env:SV_BOOT_PID) {
-        try { $boot = [Diagnostics.Process]::GetProcessById([int]$env:SV_BOOT_PID) }
+    if ($old -and !$old.WaitForExit(60000)) { throw 'AudioVault is still running.' }
+    if ($env:AUDIOVAULT_BOOT_PID) {
+        try { $boot = [Diagnostics.Process]::GetProcessById([int]$env:AUDIOVAULT_BOOT_PID) }
         catch [ArgumentException] { $boot = $null }
         if ($boot -and $boot.Path -eq $target -and !$boot.WaitForExit(60000)) {
             throw 'The previous launcher is still running.'
@@ -145,7 +145,7 @@ try {
     Add-Type -AssemblyName System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
     $notice = [Windows.Forms.Form]::new()
-    $notice.Text = 'SoundVault Restart'
+    $notice.Text = 'AudioVault Restart'
     $notice.FormBorderStyle = 'None'
     $notice.ControlBox = $false
     $notice.StartPosition = 'CenterScreen'
@@ -154,7 +154,7 @@ try {
     $notice.ForeColor = [Drawing.ColorTranslator]::FromHtml('#40f2cb')
     $notice.Font = [Drawing.Font]::new('Malgun Gothic', 12)
     $message = [Windows.Forms.Label]::new()
-    $message.Text = 'SoundVault를 다시 실행하는 중입니다…'
+    $message.Text = 'AudioVault를 다시 실행하는 중입니다…'
     $message.Font = $notice.Font
     $message.TextAlign = 'MiddleCenter'
     $message.Dock = 'Fill'
@@ -174,7 +174,7 @@ try {
     $stream = [IO.File]::OpenRead($staged)
     try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
     finally { $stream.Dispose(); $sha.Dispose() }
-    if ($hash -ne $env:SV_SHA256) { throw 'File verification failed.' }
+    if ($hash -ne $env:AUDIOVAULT_SHA256) { throw 'File verification failed.' }
     for ($i=0; $i -lt 60; $i++) {
         try {
             [IO.File]::Replace($staged, $target, $backup)
@@ -197,7 +197,7 @@ try {
         try {
             $stream = [IO.File]::OpenRead($target)
             $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
-            if ($hash -ne $env:SV_SHA256) { throw 'Installed file verification failed.' }
+            if ($hash -ne $env:AUDIOVAULT_SHA256) { throw 'Installed file verification failed.' }
             $app = [Diagnostics.Process]::Start($start)
             break
         } catch {
@@ -215,7 +215,7 @@ try {
     while (!$app.WaitForExit(100) -and $timer.Elapsed.TotalSeconds -lt 90) {
         [Windows.Forms.Application]::DoEvents()
         $main = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object {
-            $_.MainWindowTitle -like 'SoundVault v*' -and $_.Path -eq $target
+            $_.MainWindowTitle -like 'AudioVault v*' -and $_.Path -eq $target
         }
         if ($main) { break }
     }
@@ -236,7 +236,7 @@ try {
         [IO.File]::Replace($backup, $target, $staged)
     }
     [void][Reflection.Assembly]::LoadWithPartialName('PresentationFramework')
-    [System.Windows.MessageBox]::Show($reason, 'SoundVault update failed') | Out-Null
+    [System.Windows.MessageBox]::Show($reason, 'AudioVault update failed') | Out-Null
     exit 1
 }
 """
@@ -249,11 +249,11 @@ def launch_installer(target, staged, digest):
     )
     env = dict(
         os.environ,
-        SV_TARGET=str(target),
-        SV_STAGED=str(staged),
-        SV_SHA256=digest.removeprefix("sha256:"),
-        SV_PID=str(os.getpid()),
-        SV_BOOT_PID=str(os.getppid()) if getattr(sys, "frozen", False) else "",
+        AUDIOVAULT_TARGET=str(target),
+        AUDIOVAULT_STAGED=str(staged),
+        AUDIOVAULT_SHA256=digest.removeprefix("sha256:"),
+        AUDIOVAULT_PID=str(os.getpid()),
+        AUDIOVAULT_BOOT_PID=str(os.getppid()) if getattr(sys, "frozen", False) else "",
     )
     # A restarted onefile app must not inherit the old extraction directory.
     for key in list(env):

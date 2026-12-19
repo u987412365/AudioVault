@@ -11,25 +11,25 @@ from PySide6 import QtWidgets as W, QtCore as C
 from PySide6.QtTest import QTest
 
 import updater
-from soundvault import Window
+from audiovault import Window
 
 
 class UpdatesTest(unittest.TestCase):
     def setUp(self):
         self.payload = b"MZ test fixture"
         self.asset = {
-            "name": "SoundVault.exe",
+            "name": "AudioVault.exe",
             "state": "uploaded",
             "size": len(self.payload),
             "digest": "sha256:" + hashlib.sha256(self.payload).hexdigest(),
             "browser_download_url": updater.URL
-            + "/releases/download/v9.0.0/SoundVault.exe",
+            + "/releases/download/v9.0.0/AudioVault.exe",
         }
         self.data = {"tag_name": "v9.0.0", "assets": [self.asset]}
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.target = self.root / "테스트 & SoundVault.exe"
+        self.target = self.root / "테스트 & AudioVault.exe"
         self.target.write_bytes(b"original")
 
     def test_release(self):
@@ -129,7 +129,7 @@ class UpdatesTest(unittest.TestCase):
             self.assertTrue(dialog.install_button.isEnabled())
 
         with patch.object(window, "submit", submit):
-            staged = self.root / "stage" / "SoundVault.exe"
+            staged = self.root / "stage" / "AudioVault.exe"
             staged.parent.mkdir()
             staged.write_bytes(self.payload)
             with (

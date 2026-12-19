@@ -11,7 +11,7 @@ from PySide6.QtTest import QTest
 import library as lib
 import projects
 from audio import Player, waveform
-from soundvault import STYLE, W, Window, configure_fonts
+from audiovault import STYLE, W, Window, configure_fonts
 
 
 class Suite(unittest.TestCase):
@@ -25,6 +25,44 @@ class Suite(unittest.TestCase):
         sf.write(self.path, self.data, 48000)
         self.database = self.root.parent / "test.db"
 
+    def test_legacy_directory(self):
+        base = self.root.parent
+        old = base / "SoundVault"
+        old.mkdir()
+        source = old / "library.sqlite3"
+        lib.setup(source)
+        db = lib.connect(source)
+        self.addCleanup(db.close)
+        root = lib.register(db, self.root)
+        lib.scan(db, root)
+        with db:
+            db.execute("UPDATE files SET kind='BGM',tags='BGM',memo='SoundVault',fav=1")
+            db.execute("INSERT INTO rules VALUES(?, 'BGM')", (root,))
+        self.assertGreater(Path(str(source) + "-wal").stat().st_size, 0)
+        ini = old / "library.ini"
+        ini.write_bytes(b"[General]\nscale=110%")
+        target = base / "AudioVault"
+        with patch("library.shutil.copyfile", side_effect=OSError("full")):
+            with self.assertRaises(OSError):
+                lib.data_directory(base)
+        self.assertFalse(target.exists())
+        self.assertEqual(lib.search(db, kind="Music", mode=1)[1], 1)
+        self.assertEqual(lib.data_directory(base), target)
+        self.assertEqual((target / ini.name).read_bytes(), ini.read_bytes())
+        new = lib.connect(target / source.name)
+        self.addCleanup(new.close)
+        row = lib.search(new, kind="Music", root=root, mode=1)[0][0]
+        self.assertEqual((row["path"], row["tags"], row["memo"]), (str(self.path), "BGM", "SoundVault"))
+        self.assertEqual(lib.display(row)[1], "Music")
+        self.assertEqual(new.execute("SELECT path FROM roots").fetchone()[0], root)
+        self.assertEqual(dict(new.execute("SELECT * FROM rules"))[root], "BGM")
+        lib.classify_folder(new, root, "Voice")
+        (target / ini.name).write_bytes(b"new")
+        self.assertEqual(lib.data_directory(base), target)
+        self.assertEqual((target / ini.name).read_bytes(), b"new")
+        self.assertEqual(lib.search(new, kind="Voice")[1], 1)
+        self.assertEqual(lib.search(db, kind="Music")[1], 1)
+
     def test_session_before_collections(self):
         from PySide6 import QtCore as C
 
@@ -33,19 +71,22 @@ class Suite(unittest.TestCase):
         db = lib.connect(self.database)
         folder = lib.register(db, self.root)
         lib.scan(db, folder)
+        with db:
+            db.execute("UPDATE files SET kind='BGM'")
         key = projects.save(db, "게임", None, "#40f2cb")
         projects.link(db, key, [str(self.path)])
         db.close()
         settings = C.QSettings(
             str(self.database.with_suffix(".ini")), C.QSettings.IniFormat
         )
+        settings.setValue("keys/BGM 분류", "Alt+1")
         # v0.1.1 saved the current search and track without a collection key.
         state = {
             "search": "빗소리",
             "folder": folder,
             "tag": "",
             "mode": 0,
-            "kind": "전체",
+            "kind": "BGM",
             "limit": 0,
             "order": 0,
             "desc": False,
@@ -68,6 +109,9 @@ class Suite(unittest.TestCase):
                     while w.restoring and time.monotonic() < deadline:
                         QTest.qWait(10)
                     self.assertFalse(w.restoring)
+                    self.assertEqual(w.tabs.tabText(w.tabs.currentIndex()), "Music")
+                    self.assertEqual(w.kind.currentText(), "Music")
+                    self.assertEqual(w.keys["Music 분류"], "Alt+1")
                     self.assertEqual(w.collections.active(), expected)
                     self.assertEqual(w.query.text(), "빗소리")
                     self.assertEqual(w.folders.path(), folder)
@@ -214,7 +258,7 @@ class Suite(unittest.TestCase):
         self.assertEqual(option.text, str(self.root))
         self.assertEqual(option.textElideMode, C.Qt.ElideLeft)
         from updater import VERSION
-        self.assertEqual(w.windowTitle(), f"SoundVault v{VERSION}")
+        self.assertEqual(w.windowTitle(), f"AudioVault v{VERSION}")
         self.assertFalse(any(label.text() == "v" + VERSION for label in w.findChildren(W.QLabel)))
         self.assertGreaterEqual(w.query.x() - w.logo.geometry().right() - 1, 24)
         for handle, cursor in [
@@ -271,7 +315,7 @@ class Suite(unittest.TestCase):
         from PySide6 import QtCore as C
         from PySide6.QtGui import QIcon
 
-        from soundvault import SideMenu
+        from audiovault import SideMenu
 
         app = W.QApplication.instance() or W.QApplication([])
         menu = W.QMenu()
@@ -280,7 +324,7 @@ class Suite(unittest.TestCase):
             menu.addAction(str(i))
         child = SideMenu(menu, QIcon(), "컬렉션에 추가")
         short = SideMenu(menu, QIcon(), "기존 파일 일괄 분류")
-        short.addAction("BGM")
+        short.addAction("Music")
         short.addAction("SFX")
         for i in range(15):
             child.addAction(str(i))
@@ -329,7 +373,7 @@ class Suite(unittest.TestCase):
         from widgets import ASSETS
 
         app = W.QApplication.instance() or W.QApplication([])
-        icon = QIcon(str(ASSETS / "SoundVault.ico"))
+        icon = QIcon(str(ASSETS / "AudioVault.ico"))
         self.assertTrue({16, 32, 48, 256} <= {s.width() for s in icon.availableSizes()})
         self.assertFalse(icon.pixmap(32, 32).isNull())
         app.processEvents()
@@ -402,7 +446,7 @@ class Suite(unittest.TestCase):
         self.addCleanup(db.close)
         root = lib.register(db, self.root)
         self.assertEqual(lib.scan(db, root), (6, 0))
-        self.assertEqual(lib.search(db, "전투", "BGM")[1], 4)
+        self.assertEqual(lib.search(db, "전투", "Music")[1], 4)
         self.assertEqual(
             db.execute("select count(*) from files where problem<>''").fetchone()[0], 1
         )
@@ -429,7 +473,7 @@ class Suite(unittest.TestCase):
         sibling = lib.register(db, self.root)
         lib.scan(db, root)
         lib.scan(db, sibling)
-        lib.set_rule(db, root, "BGM")
+        lib.set_rule(db, root, "Music")
         project = projects.save(db, "게임", None, "#40f2cb")
         projects.link(db, project, [str(track), str(self.path)])
         with db:
@@ -662,7 +706,7 @@ class Suite(unittest.TestCase):
         self.addCleanup(db.close)
         root = lib.register(db, self.root)
         lib.scan(db, root)
-        lib.set_rule(db, root, "BGM")
+        lib.set_rule(db, root, "Music")
         sub = self.root / "밤"
         sub.mkdir()
         lib.set_rule(db, str(sub), "SFX")
@@ -1020,7 +1064,7 @@ class Suite(unittest.TestCase):
         QTest.keyClick(window.edit, C.Qt.Key_Enter)
         wait(lambda: {r["tags"] for r in window.rows} == {"첫째,공통", "공통"})
         menu = window.build_file_menu(window.selected())
-        next(a for a in menu.actions() if a.text() == "BGM으로 분류").trigger()
+        next(a for a in menu.actions() if a.text() == "Music으로 분류").trigger()
         wait(lambda: all(r["kind"] == "BGM" for r in window.rows))
         self.assertEqual({r["tags"] for r in window.rows}, {"첫째,공통", "공통"})
         for action, expected in [("즐겨찾기 추가", True), ("즐겨찾기 해제", False)]:

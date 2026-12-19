@@ -29,14 +29,14 @@ def compare_release(tag):
 class UpdateDialog(W.QDialog):
     def __init__(self, owner, release):
         super().__init__(owner)
-        self.setWindowTitle("SoundVault 업데이트")
+        self.setWindowTitle("AudioVault 업데이트")
         self.setWindowFlags(C.Qt.Dialog | C.Qt.CustomizeWindowHint | C.Qt.WindowTitleHint)
         self.setWindowModality(C.Qt.ApplicationModal)
         self.resize(520, 380)
         layout = W.QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(12)
-        layout.addWidget(label(f"SoundVault  v{VERSION} → {release.tag}", "heading"))
+        layout.addWidget(label(f"AudioVault  v{VERSION} → {release.tag}", "heading"))
         layout.addWidget(W.QLabel(f"업데이트 내용  ·  {release.size / 1048576:.1f} MB"))
         notes = W.QPlainTextEdit()
         notes.setReadOnly(True)
@@ -105,7 +105,7 @@ class Updates(C.QObject):
             self.message.emit(compare_release(release.tag))
             if not self.portable:
                 self.message.emit(
-                    "새 버전이 있습니다. 최신 릴리스에서 SoundVault.exe를 받으세요."
+                    "새 버전이 있습니다. 최신 릴리스에서 AudioVault.exe를 받으세요."
                 )
                 return
             self.offer(release)
@@ -188,10 +188,10 @@ class Updates(C.QObject):
 
 def add_about(dialog, form):
     logo = W.QLabel()
-    logo.setPixmap(G.QIcon(str(ASSETS / "SoundVault.ico")).pixmap(64, 64))
+    logo.setPixmap(G.QIcon(str(ASSETS / "AudioVault.ico")).pixmap(64, 64))
     logo.setAlignment(C.Qt.AlignCenter)
     form.addRow(logo)
-    title = label("SoundVault  v" + VERSION, "heading")
+    title = label("AudioVault  v" + VERSION, "heading")
     title.setAlignment(C.Qt.AlignCenter)
     form.addRow(title)
     status = label("시작할 때 새 버전을 확인합니다. 새 버전이 있으면 업데이트가 필요합니다.", "count")

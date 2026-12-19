@@ -15,7 +15,7 @@ import updater
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        exe = root / "SoundVault.exe"
+        exe = root / "AudioVault.exe"
         exe.write_bytes(b"previous")
         staged = root / "new" / exe.name
         staged.parent.mkdir()

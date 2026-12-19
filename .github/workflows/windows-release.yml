@@ -21,6 +21,8 @@ env:
 
 jobs:
   test:
+    # A manually verified draft already contains the executable at publication.
+    if: github.event_name != 'release' || !contains(github.event.release.assets.*.name, 'AudioVault.exe')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -75,9 +77,9 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'verify'
           New-Item -ItemType Directory -Path $dir | Out-Null
-          $exe = Join-Path $dir 'SoundVault.exe'
+          $exe = Join-Path $dir 'AudioVault.exe'
           # Exercise the real update helper with an old placeholder and the new EXE.
-          $env:SV_TEST_TARGET = $exe
+          $env:AUDIOVAULT_TEST_TARGET = $exe
           Set-Content -LiteralPath $exe -Value 'previous version'
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'upgrade-profile'
           $installerId = @'
@@ -89,7 +91,7 @@ jobs:
           from pathlib import Path
           from PySide6.QtCore import QSettings
 
-          data = Path(os.environ["LOCALAPPDATA"]) / "SoundVault"
+          data = Path(os.environ["LOCALAPPDATA"]) / "AudioVault"
           data.mkdir(parents=True, exist_ok=True)
           settings = QSettings(str(data / "library.ini"), QSettings.IniFormat)
           settings.setValue("checkUpdates", False)
@@ -98,9 +100,9 @@ jobs:
                                             page=0, track="", details=False))
           settings.sync()
           assert settings.status() == QSettings.NoError
-          target = Path(os.environ["SV_TEST_TARGET"])
+          target = Path(os.environ["AUDIOVAULT_TEST_TARGET"])
           staged = Path(tempfile.mkdtemp(dir=target.parent)) / target.name
-          shutil.copyfile("dist/SoundVault.exe", staged)
+          shutil.copyfile("dist/AudioVault.exe", staged)
           digest = hashlib.sha256(staged.read_bytes()).hexdigest()
           # Inspect the borderless form directly, independent of shell title detection.
           updater.INSTALL = updater.INSTALL.replace("$notice.Refresh()", """$notice.Refresh()
@@ -123,13 +125,13 @@ jobs:
           for ($i = 0; $i -lt 120; $i++) {
             if (Test-Path "$exe.error") { throw (Get-Content "$exe.error" -Raw) }
             Start-Sleep -Milliseconds 500
-            $window = Get-Process -Name SoundVault -ErrorAction SilentlyContinue | Where-Object {
-              $_.Path -eq $exe -and $_.MainWindowTitle -eq "SoundVault $env:TAG"
+            $window = Get-Process -Name AudioVault -ErrorAction SilentlyContinue | Where-Object {
+              $_.Path -eq $exe -and $_.MainWindowTitle -eq "AudioVault $env:TAG"
             } | Select-Object -First 1
             if ($window) { break }
           }
-          if (!$window) { throw "Updated SoundVault did not start" }
-          if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist/SoundVault.exe).Hash) {
+          if (!$window) { throw "Updated AudioVault did not start" }
+          if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist/AudioVault.exe).Hash) {
             throw "Updated EXE differs from build"
           }
           if (!(Test-Path "$exe.shown")) { throw "Missing restart notice" }
@@ -143,7 +145,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: windows-exe
-          path: dist/SoundVault.exe
+          path: dist/AudioVault.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -161,4 +163,4 @@ jobs:
       - name: Attach verified Windows EXE
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" SoundVault.exe --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" AudioVault.exe --repo "$GITHUB_REPOSITORY"

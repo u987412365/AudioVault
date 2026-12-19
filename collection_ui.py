@@ -292,7 +292,7 @@ class CollectionTree(SidebarTree):
             return
         drag = G.QDrag(self)
         data = C.QMimeData()
-        data.setData("application/x-soundvault-collection", str(self.active()).encode())
+        data.setData("application/x-audiovault-collection", str(self.active()).encode())
         drag.setMimeData(data)
         drag.setPixmap(self.viewport().grab(self.visualItemRect(self.currentItem())))
         drag.exec(Qt.MoveAction)

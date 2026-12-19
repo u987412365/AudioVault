@@ -1,6 +1,8 @@
 import os
 import re
+import shutil
 import sqlite3
+import tempfile
 import time
 from contextlib import closing
 from datetime import datetime
@@ -9,10 +11,20 @@ from pathlib import Path
 import projects
 from audio import NoAudio, open_audio
 
-KINDS = ("BGM", "SFX", "AMB", "Voice")
-KIND_NAMES = {kind.lower(): kind for kind in KINDS}
+# The rules CHECK constraint and existing backups use BGM.
+def kind_code(label):
+    return "BGM" if label == "Music" else label
+
+
+def kind_label(code):
+    return "Music" if code == "BGM" else code
+
+
+KINDS = ("Music", "SFX", "AMB", "Voice")
+KIND_CODES = tuple(map(kind_code, KINDS))
+KIND_NAMES = {kind.lower(): kind for kind in KIND_CODES}
 KIND_PATTERN = re.compile(
-    r"(?<![a-z0-9])(" + "|".join(KINDS) + r")(?![a-z0-9])", re.IGNORECASE | re.ASCII
+    r"(?<![a-z0-9])(" + "|".join(KIND_CODES) + r")(?![a-z0-9])", re.IGNORECASE | re.ASCII
 )
 HEADERS = ["파일명", "분류", "형식", "재생 시간", "크기", "수정일시", "경로", "태그"]
 KEYS = [
@@ -41,7 +53,7 @@ def file_size(size):
 def display(row):
     return [
         row["name"],
-        row["kind"],
+        kind_label(row["kind"]),
         row["ext"],
         clock(row["duration"]),
         file_size(row["size"]),
@@ -66,7 +78,7 @@ def classify_folder(db, folder, kind):
     with db:
         return db.execute(
             "UPDATE files SET kind=? WHERE folder=? OR instr(folder,?)=1",
-            (kind, folder, os.path.join(folder, "")),
+            (kind_code(kind), folder, os.path.join(folder, "")),
         ).rowcount
 
 
@@ -110,7 +122,7 @@ def setup(path):
             if schema:
                 db.execute("ALTER TABLE rules RENAME TO old_rules")
             db.execute(
-                f"CREATE TABLE rules(folder TEXT PRIMARY KEY, kind TEXT CHECK(kind IN {KINDS}))"
+                f"CREATE TABLE rules(folder TEXT PRIMARY KEY, kind TEXT CHECK(kind IN {KIND_CODES}))"
             )
             if schema:
                 db.execute("INSERT INTO rules SELECT folder,kind FROM old_rules")
@@ -132,6 +144,40 @@ def backup(db, destination):
         raise
 
 
+def data_directory(base):
+    target = base / "AudioVault"
+    legacy = base / "SoundVault"
+    if target.exists():
+        if not target.is_dir():
+            raise NotADirectoryError(target)
+        if any(target.iterdir()):
+            return target
+    if not legacy.exists():
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+
+    # Publish both files together. Leave backups and all other user files in place.
+    source = legacy / "library.sqlite3"
+    settings = legacy / "library.ini"
+    with tempfile.TemporaryDirectory(dir=base) as tmp:
+        stage = Path(tmp) / "AudioVault"
+        stage.mkdir()
+        if source.exists():
+            with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                db.execute("BEGIN")
+                if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    raise sqlite3.DatabaseError("기존 라이브러리가 손상되었습니다.")
+                backup(db, stage / source.name)
+        elif any(legacy.glob("library.sqlite3-*")):
+            raise FileNotFoundError("기존 라이브러리의 기본 DB 파일이 없습니다.")
+        if settings.exists():
+            shutil.copyfile(settings, stage / settings.name)
+        if target.exists():
+            target.rmdir()  # Only an empty directory can be replaced.
+        stage.rename(target)
+    return target
+
+
 def restore(db, source):
     # Import only library data, never the backup's triggers or schema.
     with closing(
@@ -145,7 +191,7 @@ def restore(db, source):
         if [r[1] for r in src.execute("PRAGMA table_info(files)")] != columns or [
             r[1] for r in src.execute("PRAGMA table_info(roots)")
         ] != ["path"]:
-            raise ValueError("호환되는 SoundVault 백업이 아닙니다.")
+            raise ValueError("호환되는 AudioVault 백업이 아닙니다.")
         with db:
             for table, fields in [
                 ("subfolders", "root,folder"),
@@ -209,7 +255,7 @@ def rename_tag(db, old, new):
 def set_rule(db, folder, kind):
     with db:
         if kind:
-            db.execute("INSERT OR REPLACE INTO rules VALUES(?,?)", (folder, kind))
+            db.execute("INSERT OR REPLACE INTO rules VALUES(?,?)", (folder, kind_code(kind)))
         else:
             db.execute("DELETE FROM rules WHERE folder=?", (folder,))
 
@@ -358,9 +404,12 @@ def scan(db, root, progress=lambda n: None, stop=lambda: False, *, inventory=Non
                         problem = "오디오 트랙 없음"
                     except (RuntimeError, ValueError, OSError, OverflowError):
                         problem = "읽기 오류"
+                    # A parent Music directory must not override an existing SFX etc. match.
                     match = KIND_PATTERN.search(path)
                     kind = default or (
-                        KIND_NAMES[match[1].lower()] if match else "미분류"
+                        KIND_NAMES[match[1].lower()] if match
+                        else "BGM" if re.search(r"(?<![a-z0-9])music(?![a-z0-9])", path, re.I | re.ASCII)
+                        else "미분류"
                     )
                     updates.append(
                         (
@@ -443,7 +492,7 @@ def search(
 ):
     where = ["1"]
     args = []
-    for key, val in [("kind", kind), ("root", root)]:
+    for key, val in [("kind", kind_code(kind)), ("root", root)]:
         if val:
             where.append(key + "=?")
             args.append(val)
