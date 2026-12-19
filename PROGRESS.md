@@ -2,8 +2,8 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 [v1.1.4 정식 배포 완료](https://github.com/u987412365/AudioVault/releases/tag/v1.1.4).
-- **v1.1.5 준비** — 업데이트 확인용으로 버전을 올리고 README 화면을 교체했다. 가상 경로와 합성 오디오만 사용했다. 별도 로컬 테스트는 생략했다.
+- **단계** — Windows용 [v1.1.5 정식 배포 완료](https://github.com/u987412365/AudioVault/releases/tag/v1.1.5).
+- **v1.1.5 변경** — 업데이트 확인용으로 버전을 올리고 README 화면을 교체했다. 가상 경로와 합성 오디오만 사용했다. 별도 로컬 테스트는 생략했다.
 - **v1.1.4 변경** — SoundVault → AudioVault, BGM → Music. 관련 테스트 14건 통과. SoundVault 사용자는 첫 전환 시 수동 다운로드가 필요하다. Windows 빌드 및 기동 자동 검사 통과. 실제 GUI 수동 확인은 남아 있다.
 - **이전 배포** — 페이지 버튼 기준 하단 바 높이 유지, 업데이트 도우미에 재실행 안내 추가. v1.1.3에서 다음 버전으로 업데이트할 때부터 표시된다.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
@@ -12,7 +12,7 @@
 
 ## 기준 정보와 기술 스택
 
-2026-12-19 UTC 갱신. 작업 기준은 main과 일치한 work `c5e9084`. 배포 기준은 v1.1.4 `ac1be89`, 버전 기준은 updater.py의 VERSION이다.
+2026-12-19 UTC 갱신. 작업 기준은 `c8d6723`. 배포 기준은 v1.1.5 `f42f539`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -192,6 +192,8 @@ with tempfile.TemporaryDirectory() as tmp:
 ```
 
 ## 최근 검증
+
+- **2026-12-19 · v1.1.5** — README.md와 docs/main-window.png 갱신. 가상 경로와 PNG 메타데이터 확인. [Windows release](https://github.com/u987412365/AudioVault/actions/runs/50467299405)의 필수 자동 테스트·빌드·교체·기동·업로드 성공. 최신 정식 릴리스와 다운로드한 x64 EXE의 크기(90,908,687바이트)·SHA-256 일치 확인. 사용자 PC의 v1.1.4 → v1.1.5 실제 업데이트는 미확인.
 
 - **2026-12-19 · v1.1.4** — 초안 조회 실패 후 48acace에서 권한이 필요한 확인 단계만 분리했다. [Windows release](https://github.com/u987412365/AudioVault/actions/runs/50466044095)에서 태그 ac1be89의 필수 테스트 28건, Windows x64 단일 EXE 빌드, 아이콘 10개, 격리 교체·기동·종료 및 초안 업로드 통과. 정식 게시 후 최신 버전 판정과 다운로드한 AudioVault.exe의 PE x64, 90,908,628바이트 및 SHA-256 일치 확인. 실제 Windows GUI 조작과 청취, 차기 버전으로의 실전 업데이트는 미검증.
 

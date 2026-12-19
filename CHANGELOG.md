@@ -16,7 +16,7 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
-## [1.1.5] - 배포 준비 중
+## [1.1.5] - 2026-12-19
 
 ### Changed
 
@@ -103,7 +103,8 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/AudioVault/compare/v1.1.4...main
+[Unreleased]: https://github.com/u987412365/AudioVault/compare/v1.1.5...main
+[1.1.5]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.5
 [1.1.4]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.4
 [1.1.3]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.3
 [1.1.2]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.2
