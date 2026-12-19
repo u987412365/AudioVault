@@ -20,13 +20,14 @@ env:
   TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
 jobs:
-  test:
+  validate:
     # A manually verified draft already contains the executable at publication.
     if: github.event_name != 'release' || !contains(github.event.release.assets.*.name, 'AudioVault.exe')
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    outputs:
-      commit: ${{ steps.source.outputs.commit }}
+    # Draft releases are only visible to collaborators with push access.
+    permissions:
+      contents: write
+    timeout-minutes: 2
     steps:
       - name: Validate release
         env:
@@ -34,6 +35,14 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName
+
+  test:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
       - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ env.TAG }}
