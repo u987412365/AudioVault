@@ -16,6 +16,12 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
+## [1.1.5] - 배포 준비 중
+
+### Changed
+
+- README의 메인 화면을 AudioVault와 Music 분류가 표시된 예시로 교체했습니다. 자동 업데이트 확인용 버전으로 앱 기능은 그대로입니다.
+
 ## [1.1.4] - 2026-12-19
 
 ### Changed

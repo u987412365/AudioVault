@@ -17,9 +17,9 @@
 
 <p align="center">Windows 10·11 x64 &nbsp;·&nbsp; 설치 없이 실행 &nbsp;·&nbsp; 오프라인 검색과 재생</p>
 
-[![명칭 변경 전 메인 화면에서 Forest Rain.wav를 선택한 모습. 왼쪽에 컬렉션, 가운데에 파일 목록, 오른쪽에 상세 정보, 아래에 파형이 보입니다.](docs/main-window.png)](docs/main-window.png)
+[![AudioVault 메인 화면에서 Forest Rain.wav를 선택한 모습. 왼쪽에 컬렉션, 가운데에 Music 등 분류별 파일 목록, 오른쪽에 상세 정보, 아래에 파형이 보입니다.](docs/main-window.png)](docs/main-window.png)
 
-*위 화면은 명칭 변경 전 버전입니다.*
+*예시 화면에는 가상 경로와 합성 오디오를 사용했습니다.*
 
 ## 빠르게 시작하기
 
