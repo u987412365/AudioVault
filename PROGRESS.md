@@ -2,16 +2,16 @@
 
 ## 새 채팅에서 먼저 읽기
 
-- **단계** — Windows용 v1.1.3 배포 완료.
-- **v1.1.4 배포 준비** — SoundVault → AudioVault, BGM → Music. 관련 테스트 14건 통과. SoundVault 사용자는 첫 전환 시 수동 다운로드가 필요하다. Windows 빌드와 실제 GUI 확인은 대기 중이다.
-- **최근 완료** — 페이지 버튼 기준 하단 바 높이 유지, 업데이트 도우미에 재실행 안내 추가. v1.1.3에서 다음 버전으로 업데이트할 때부터 표시된다.
+- **단계** — Windows용 [v1.1.4 정식 배포 완료](https://github.com/u987412365/AudioVault/releases/tag/v1.1.4).
+- **v1.1.4 변경** — SoundVault → AudioVault, BGM → Music. 관련 테스트 14건 통과. SoundVault 사용자는 첫 전환 시 수동 다운로드가 필요하다. Windows 빌드 및 기동 자동 검사 통과. 실제 GUI 수동 확인은 남아 있다.
+- **이전 배포** — 페이지 버튼 기준 하단 바 높이 유지, 업데이트 도우미에 재실행 안내 추가. v1.1.3에서 다음 버전으로 업데이트할 때부터 표시된다.
 - **가장 큰 주의점** — 파일을 이동하고 다시 스캔하면 이전 경로의 메타데이터가 사라진다. 먼저 임시 DB에서 이동·복원 경계를 검증하는 것을 권장한다. 자동 재연결 정책은 미정이다.
 - **유지할 기준** — 원본 보호, 접근 불가 시 기록 보존, DB·설정 호환, 다크 테마와 기존 조작, 공식 공개 배포 경로를 유지한다.
 - **시작점** — [개발 지침](AGENTS.md)과 Git 상태를 확인한다. 데이터는 `library.py`와 `projects.py`, 화면은 `audiovault.py`, 회귀 검사는 `test_audiovault.py`부터 읽는다. 과거 배포 내용은 [변경 이력](CHANGELOG.md)을 참조한다.
 
 ## 기준 정보와 기술 스택
 
-2026-12-19 UTC 갱신. 작업 기준은 main과 일치한 work `c5e9084`. 배포 기준은 v1.1.3 `29b8656`, 버전 기준은 updater.py의 VERSION이다.
+2026-12-19 UTC 갱신. 작업 기준은 main과 일치한 work `c5e9084`. 배포 기준은 v1.1.4 `ac1be89`, 버전 기준은 updater.py의 VERSION이다.
 
 게임·영상 작업용 로컬 음원을 검색하고 원본을 옮기지 않고 정리하는 Windows 10·11 x64 데스크톱 앱이다. 개발은 Python 3.12 x64 가상 환경, 검증은 Linux offscreen 및 Windows Actions를 사용한다. .NET 프로젝트, NuGet, XAML, 별도 서버는 없다.
 
@@ -158,7 +158,7 @@ gh workflow run windows-release.yml --ref main -f tag=$tag
 gh run list --workflow windows-release.yml
 ```
 
-태그 푸시만으로 빌드되지 않는다. 초안에서 수동 실행한 test → package → publish와 첨부 파일을 확인하고 성공한 경우에만 정식 게시한다. EXE가 첨부된 초안은 게시 시 재빌드하지 않는다. 기존 릴리스 수동 실행은 같은 이름의 파일을 덮어쓰지 않는다.
+태그 푸시만으로 빌드되지 않는다. 초안에서 수동 실행한 validate → test → package → publish와 첨부 파일을 확인하고 성공한 경우에만 정식 게시한다. EXE가 첨부된 초안은 게시 시 재빌드하지 않는다. 기존 릴리스 수동 실행은 같은 이름의 파일을 덮어쓰지 않는다.
 
 ### 임시 DB 검색 성능 재측정
 
@@ -192,7 +192,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ## 최근 검증
 
-- **2026-12-19 · 미배포** — Linux Qt offscreen 관련 unittest 14건 통과. 제목·아이콘, Music 선택·검색·필터, 구버전 세션·단축키, 임시 WAL DB와 INI 이전, 태그·즐겨찾기·폴더 규칙, 실패·재시도·충돌 및 백업 복원 확인. 별도 합성 파일 분류, PyInstaller 인자와 업데이트 환경 변수 연결도 확인했다. `build_windows.py onefile` 1회 시도는 pefile 부재로 중단됐다. Linux에서는 Windows용 PyInstaller 빌드가 불가능해 Windows에서 AudioVault.exe 생성·교체·기동과 실제 화면 확인이 필요하다. 전체 회귀·성능 검사는 범위에서 제외했다.
+- **2026-12-19 · v1.1.4** — 초안 조회 실패 후 48acace에서 권한이 필요한 확인 단계만 분리했다. [Windows release](https://github.com/u987412365/AudioVault/actions/runs/50466044095)에서 태그 ac1be89의 필수 테스트 28건, Windows x64 단일 EXE 빌드, 아이콘 10개, 격리 교체·기동·종료 및 초안 업로드 통과. 정식 게시 후 최신 버전 판정과 다운로드한 AudioVault.exe의 PE x64, 90,908,628바이트 및 SHA-256 일치 확인. 실제 Windows GUI 조작과 청취, 차기 버전으로의 실전 업데이트는 미검증.
+
+- **2026-12-19 · 배포 전 로컬 검사** — Linux Qt offscreen 관련 unittest 14건 통과. 제목·아이콘, Music 선택·검색·필터, 구버전 세션·단축키, 임시 WAL DB와 INI 이전, 태그·즐겨찾기·폴더 규칙, 실패·재시도·충돌 및 백업 복원 확인. 별도 합성 파일 분류, PyInstaller 인자와 업데이트 환경 변수 연결도 확인했다. `build_windows.py onefile` 1회 시도는 pefile 부재로 중단됐다. 이후 위 Windows Actions에서 빌드와 교체·기동을 검증했다. 전체 회귀·성능 검사는 범위에서 제외했다.
 
 - **2026-12-18 · v1.1.3** — Qt offscreen 하단 바와 업데이트 관련 테스트 2건 통과. 긴 한글명, 13~18px, 상세 패널 열기·닫기에서 여러 페이지·단일 결과·빈 결과 전환 시 높이와 재생 버튼 위치 유지 확인. 첫 빌드에서 외부 제목 감지 실패 후 3b1d509에서 폼 직접 검사로 변경. [Windows release](https://github.com/u987412365/AudioVault/actions/runs/50401278447)에서 안내 표시·닫기 차단·자동 해제, 교체·기동·업로드 성공. EXE 90,906,945바이트와 SHA-256, 버전 판정 검증 완료.
 

@@ -16,7 +16,7 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 ### Security
 
-## [1.1.4] - 배포 준비 중
+## [1.1.4] - 2026-12-19
 
 ### Changed
 
@@ -24,6 +24,8 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 - BGM을 Music으로 표시합니다. 기존 분류, 폴더 규칙과 단축키를 유지합니다.
 - 새 데이터 폴더가 비어 있거나 없으면 기존 라이브러리와 설정을 가져옵니다. 원본과 백업을 보존하며 이미 있는 새 데이터는 덮어쓰지 않습니다.
 - 기존 SoundVault 사용자는 최초 전환 시 앱을 종료하고 `AudioVault.exe`를 직접 다운로드해 실행해야 합니다.
+
+명칭 변경 관련 테스트 14건과 Actions 필수 테스트 28건이 통과했습니다. Windows x64 빌드 및 교체·기동 자동 검사를 완료했습니다. 실제 Windows GUI 수동 검증은 남아 있습니다.
 
 ## [1.1.3] - 2026-12-18
 
@@ -95,7 +97,8 @@ AudioVault의 주요 변경 사항을 기록합니다. [Keep a Changelog](https:
 
 - 업데이트 시 다운로드 주소와 크기, SHA-256을 검증하고 실행 파일 교체 전에 라이브러리와 설정을 백업합니다.
 
-[Unreleased]: https://github.com/u987412365/AudioVault/compare/v1.1.3...main
+[Unreleased]: https://github.com/u987412365/AudioVault/compare/v1.1.4...main
+[1.1.4]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.4
 [1.1.3]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.3
 [1.1.2]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.2
 [1.1.1]: https://github.com/u987412365/AudioVault/releases/tag/v1.1.1
